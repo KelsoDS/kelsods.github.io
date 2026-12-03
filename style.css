@@ -974,27 +974,33 @@ body.page-art-index {
   transition: filter 0.14s ease, transform 0.14s ease;
 }
 
-/* Lichtbundel die uit de kop van de zaklamp schiet */
+/* Lichtbundel schiet vanuit de kop van de zaklamp (links) naar links */
 .flashlight-back-link::after {
   content: "";
   position: absolute;
   top: 50%;
-  right: 100%;
+  right: calc(100% + 2px);
   width: 0;
-  height: 44px;
+  height: 28px;
   transform: translateY(-50%);
   pointer-events: none;
   opacity: 0;
   z-index: 1;
   background: linear-gradient(
     to left,
-    rgba(255, 236, 153, 0.78) 0%,
-    rgba(255, 207, 86, 0.28) 45%,
+    rgba(255, 236, 153, 0.82) 0%,
+    rgba(255, 207, 86, 0.3) 45%,
     rgba(255, 207, 86, 0) 100%
   );
-  clip-path: polygon(100% 34%, 0% 0%, 0% 100%, 100% 66%);
-  filter: blur(2px);
+  clip-path: polygon(100% 36%, 0% 0%, 0% 100%, 100% 64%);
+  filter: blur(1.5px);
   transition: width 0.16s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.12s ease;
+}
+
+.flashlight-back-link:hover::after,
+.flashlight-back-link:focus-visible::after {
+  width: 78px;
+  opacity: 1;
 }
 
 @keyframes lamp-ignite {
