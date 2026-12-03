@@ -1488,3 +1488,45 @@ function parseObservationHour(timeStr, fallbackIndex) {
 
   window.setInterval(revealSingleLinkForOneSecond, REVEAL_INTERVAL_MS);
 })();
+
+// Zachte schakelaartik wanneer de zaklamp rechtsboven aangaat bij hover
+(function initFlashlightSwitchSound() {
+  const lampLinks = document.querySelectorAll(".flashlight-back-link");
+  if (!lampLinks.length) return;
+
+  let audioCtx = null;
+
+  function playSwitchClick() {
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      if (!audioCtx) {
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(920, now);
+      osc.frequency.exponentialRampToValueAtTime(180, now + 0.035);
+
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.045);
+    } catch (_) {}
+  }
+
+  lampLinks.forEach(function (link) {
+    link.addEventListener("pointerenter", playSwitchClick);
+  });
+})();
