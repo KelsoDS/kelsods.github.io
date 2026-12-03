@@ -905,3 +905,45 @@ body.page-art-index {
   letter-spacing: 0.1em;
   color: #ffffff;
 }
+
+/* Zaklamp-terugknop in rechterbovenhoek (vervangt hamburgermenu op subpagina's) */
+.control-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panel-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+}
+
+.flashlight-back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  color: inherit;
+  text-decoration: none;
+  border: 1px solid currentColor;
+  opacity: 0.78;
+  transition: opacity 0.18s ease, transform 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.flashlight-back-link:hover,
+.flashlight-back-link:focus-visible {
+  opacity: 1;
+  transform: scale(1.06);
+}
+
+.page-edition-06 .flashlight-back-link {
+  color: #ffcf56;
+  border-color: rgba(255, 207, 86, 0.55);
+}
+
+.page-edition-06 .flashlight-back-link:hover {
+  color: #ffffff;
+  border-color: #ffcf56;
+}
