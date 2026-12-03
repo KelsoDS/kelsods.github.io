@@ -10,28 +10,21 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body class="page-typography">
-  <div id="drawer-overlay" class="drawer-overlay"></div>
-
-  <aside id="nav-drawer" class="nav-drawer" aria-label="Navigatie">
-    <button type="button" id="close-drawer" class="drawer-close" aria-label="Sluit menu">&times;</button>
-    <p class="drawer-title">STREET OBSERVATIONS</p>
-    <ul class="drawer-links">
-      <li><a href="index.html" class="active">TYPOGRAPHY LOG</a></li>
-      <li><a href="photos.html">PHOTO GALLERY</a></li>
-      <li><a href="editie05.html">TIMETABLE</a></li>
-      <li><a href="editie06.html">MAP</a></li>
-    </ul>
-  </aside>
-
-  <header class="control-panel">
-    <div class="panel-left">
-      <button type="button" id="menu-toggle" class="btn-icon" aria-label="Open menu">
-        <span class="hamburger-bar"></span>
-        <span class="hamburger-bar"></span>
-        <span class="hamburger-bar"></span>
-      </button>
-      <span class="panel-brand">STREET OBSERVATIONS</span>
-    </div>
+  
+ <header class="control-panel">
+  <div class="panel-left">
+    <span class="panel-brand">STREET OBSERVATIONS</span>
+  </div>
+  <div class="panel-right">
+    <a href="index.html" class="flashlight-back-link" aria-label="Terug naar de startpagina (zaklamp)" title="Terug naar het donkere startveld">
+      <svg class="flashlight-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+        <path d="M9 2h6v4l-2 3v11h-2V9L9 6V2z" />
+        <line x1="8" y1="2" x2="16" y2="2" />
+        <line x1="12" y1="12" x2="12" y2="14" />
+      </svg>
+    </a>
+  </div>
+</header>
 
     <div class="panel-actions">
       <button type="button" id="toggle-style" class="btn">OUTLINE</button>
