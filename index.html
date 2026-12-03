@@ -3,68 +3,33 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Street Observations — Start</title>
+  <title>Street Observations</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
-<body class="page-start-spotlight">
-  <div id="drawer-overlay" class="drawer-overlay"></div>
-
-  <aside id="nav-drawer" class="nav-drawer" aria-label="Navigatie">
-    <button type="button" id="close-drawer" class="drawer-close" aria-label="Sluit menu">&times;</button>
-    <p class="drawer-title">STREET OBSERVATIONS</p>
-    <ul class="drawer-links">
-      <li><a href="start.html" class="active">START</a></li>
-      <li><a href="index.html">TYPOGRAPHY LOG</a></li>
-      <li><a href="photos.html">PHOTO GALLERY</a></li>
-      <li><a href="editie05.html">Editie 05</a></li>
-      <li><a href="editie06.html">Editie 06</a></li>
-    </ul>
-  </aside>
-
-  <header class="control-panel">
-    <div class="panel-left">
-      <button type="button" id="menu-toggle" class="btn-icon" aria-label="Open menu">
-        <span class="hamburger-bar"></span>
-        <span class="hamburger-bar"></span>
-        <span class="hamburger-bar"></span>
-      </button>
-      <span class="panel-brand">STREET OBSERVATIONS</span>
-    </div>
-  </header>
-
-  <main id="spotlight-stage" aria-label="Startpagina met lichtbundel">
+<body class="page-art-index">
+  <main id="spotlight-stage" aria-label="Verborgen navigatieveld">
     <div id="spotlight-beam" aria-hidden="true"></div>
 
-    <div id="spotlight-pages">
-      <a class="spotlight-node" href="index.html" style="--nx: 22%; --ny: 28%;">
-        <span class="node-kicker">01 · LOGBOEK</span>
+    <nav id="spotlight-pages" aria-label="Verborgen pagina's">
+      <a class="spotlight-node" href="typography.html" style="--nx: 19%; --ny: 26%;">
         <span class="node-title">TYPOGRAFIE</span>
-        <span class="node-sub">Straatteksten &amp; observaties</span>
       </a>
 
-      <a class="spotlight-node" href="photos.html" style="--nx: 74%; --ny: 26%;">
-        <span class="node-kicker">02 · BEELD</span>
+      <a class="spotlight-node" href="photos.html" style="--nx: 77%; --ny: 24%;">
         <span class="node-title">FOTO'S</span>
-        <span class="node-sub">Visuele waarnemingen op straat</span>
       </a>
 
-      <a class="spotlight-node" href="editie05.html" style="--nx: 30%; --ny: 72%;">
-        <span class="node-kicker">03 · TIJDLIJN</span>
+      <a class="spotlight-node" href="editie05.html" style="--nx: 26%; --ny: 74%;">
         <span class="node-title">EDITIE 05</span>
-        <span class="node-sub">De pagina is één dag</span>
       </a>
 
-      <a class="spotlight-node" href="editie06.html" style="--nx: 72%; --ny: 70%;">
-        <span class="node-kicker">04 · PLATTEGROND</span>
+      <a class="spotlight-node" href="editie06.html" style="--nx: 74%; --ny: 72%;">
         <span class="node-title">EDITIE 06</span>
-        <span class="node-sub">De pagina is een kaart</span>
       </a>
-    </div>
-
-    <p id="spotlight-hint">BEWEEG JE CURSOR OM DE PAGINA'S OP TE LICHTEN</p>
+    </nav>
   </main>
 
   <script src="script.js"></script>
