@@ -1489,44 +1489,79 @@ function parseObservationHour(timeStr, fallbackIndex) {
   window.setInterval(revealSingleLinkForOneSecond, REVEAL_INTERVAL_MS);
 })();
 
-// Zachte schakelaartik wanneer de zaklamp rechtsboven aangaat bij hover
+// Duidelijkere schakelaarklik bij hover én bij klikken op de zaklamp
 (function initFlashlightSwitchSound() {
   const lampLinks = document.querySelectorAll(".flashlight-back-link");
   if (!lampLinks.length) return;
 
   let audioCtx = null;
 
-  function playSwitchClick() {
+  function getAudioContext() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+    if (!audioCtx) {
+      audioCtx = new AudioContextClass();
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+    return audioCtx;
+  }
+
+  function playSwitchClick(isPress) {
     try {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) return;
-      if (!audioCtx) {
-        audioCtx = new AudioContextClass();
-      }
-      if (audioCtx.state === "suspended") {
-        audioCtx.resume();
-      }
+      const ctx = getAudioContext();
+      if (!ctx) return;
 
-      const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
+      const now = ctx.currentTime;
 
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(920, now);
-      osc.frequency.exponentialRampToValueAtTime(180, now + 0.035);
+      // Eerste tik (veer/contact)
+      const osc1 = ctx.createOscillator();
+      const gain1 = ctx.createGain();
+      osc1.type = "square";
+      osc1.frequency.setValueAtTime(isPress ? 1450 : 1150, now);
+      osc1.frequency.exponentialRampToValueAtTime(220, now + 0.025);
 
-      gain.gain.setValueAtTime(0.08, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+      gain1.gain.setValueAtTime(isPress ? 0.14 : 0.08, now);
+      gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
 
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
+      osc1.connect(gain1);
+      gain1.connect(ctx.destination);
+      osc1.start(now);
+      osc1.stop(now + 0.03);
 
-      osc.start(now);
-      osc.stop(now + 0.045);
+      // Tweede tik (mechanische aanslag vlak erna)
+      const osc2 = ctx.createOscillator();
+      const gain2 = ctx.createGain();
+      osc2.type = "triangle";
+      osc2.frequency.setValueAtTime(isPress ? 2100 : 1650, now + 0.022);
+      osc2.frequency.exponentialRampToValueAtTime(340, now + 0.055);
+
+      gain2.gain.setValueAtTime(isPress ? 0.12 : 0.06, now + 0.022);
+      gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+      osc2.connect(gain2);
+      gain2.connect(ctx.destination);
+      osc2.start(now + 0.022);
+      osc2.stop(now + 0.065);
     } catch (_) {}
   }
 
   lampLinks.forEach(function (link) {
-    link.addEventListener("pointerenter", playSwitchClick);
+    link.addEventListener("pointerenter", function () {
+      playSwitchClick(false);
+    });
+
+    link.addEventListener("click", function (e) {
+      const href = link.getAttribute("href");
+      if (!href || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+
+      e.preventDefault();
+      playSwitchClick(true);
+
+      window.setTimeout(function () {
+        window.location.href = href;
+      }, 95);
+    });
   });
 })();
