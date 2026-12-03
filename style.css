@@ -947,3 +947,64 @@ body.page-art-index {
   color: #ffffff;
   border-color: #ffcf56;
 }
+
+/* Zaklamp rechtsboven: iets groter + licht op bij hover */
+.flashlight-back-link {
+  width: 44px;
+  height: 44px;
+  color: inherit;
+  border: 1px solid currentColor;
+  opacity: 0.85;
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.flashlight-back-link .flashlight-icon {
+  width: 24px;
+  height: 24px;
+  transition: filter 0.2s ease, transform 0.2s ease;
+}
+
+.flashlight-back-link:hover,
+.flashlight-back-link:focus-visible {
+  opacity: 1;
+  color: #fff2b2;
+  border-color: #ffcf56;
+  background-color: rgba(255, 207, 86, 0.14);
+  box-shadow: 0 0 18px rgba(255, 207, 86, 0.65), inset 0 0 10px rgba(255, 242, 178, 0.35);
+  transform: scale(1.08);
+}
+
+.flashlight-back-link:hover .flashlight-icon,
+.flashlight-back-link:focus-visible .flashlight-icon {
+  filter: drop-shadow(0 0 8px rgba(255, 224, 120, 0.95));
+  transform: scale(1.06);
+}
+
+.page-edition-06 .flashlight-back-link {
+  color: #ffcf56;
+  border-color: rgba(255, 207, 86, 0.65);
+}
+
+.page-edition-06 .flashlight-back-link:hover,
+.page-edition-06 .flashlight-back-link:focus-visible {
+  color: #fff8d6;
+  border-color: #ffe28a;
+  background-color: rgba(255, 207, 86, 0.2);
+  box-shadow: 0 0 22px rgba(255, 207, 86, 0.8), inset 0 0 12px rgba(255, 248, 214, 0.45);
+}
+
+/* Index lichtbundel: iets groter dan voorheen */
+.page-art-index #spotlight-beam {
+  background: radial-gradient(
+    circle 105px at var(--mx) var(--my),
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.07) 55%,
+    rgba(0, 0, 0, 0.98) 100%
+  );
+}
