@@ -932,3 +932,69 @@ body.page-start-spotlight {
   pointer-events: none;
   text-align: center;
 }
+
+/* Artistieke index: volledig zwart, kleine muis-lichtcirkel & 1s onthulling */
+body.page-art-index {
+  margin: 0;
+  padding: 0;
+  background: #000000;
+  color: #ffffff;
+  overflow: hidden;
+}
+
+.page-art-index #spotlight-stage {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  background: #000000;
+  overflow: hidden;
+  --mx: 50%;
+  --my: 50%;
+}
+
+.page-art-index #spotlight-beam {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(
+    circle 72px at var(--mx) var(--my),
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.04) 55%,
+    rgba(0, 0, 0, 0.99) 100%
+  );
+}
+
+.page-art-index #spotlight-pages {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+.page-art-index .spotlight-node {
+  position: absolute;
+  left: var(--nx);
+  top: var(--ny);
+  transform: translate(-50%, -50%);
+  padding: 10px 14px;
+  text-decoration: none;
+  color: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+  z-index: 3;
+}
+
+.page-art-index .spotlight-node.is-lit,
+.page-art-index .spotlight-node.is-peeking,
+.page-art-index .spotlight-node:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.page-art-index .node-title {
+  font-size: clamp(0.95rem, 1.8vw, 1.45rem);
+  letter-spacing: 0.1em;
+  color: #ffffff;
+}
