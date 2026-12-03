@@ -1422,62 +1422,19 @@ function parseObservationHour(timeStr, fallbackIndex) {
   }
 })();
 
-// Startpagina met cursor-lichtbundel (alleen actief op start.html)
-(function initStartSpotlight() {
-  const stage = document.getElementById("spotlight-stage");
-  if (!stage) return;
-
-  const nodes = Array.from(stage.querySelectorAll(".spotlight-node"));
-  const LIT_RADIUS = 175;
-
-  function updateSpotlightAt(clientX, clientY) {
-    const rect = stage.getBoundingClientRect();
-    const x = Math.max(0, Math.min(rect.width, clientX - rect.left));
-    const y = Math.max(0, Math.min(rect.height, clientY - rect.top));
-
-    stage.style.setProperty("--mx", x + "px");
-    stage.style.setProperty("--my", y + "px");
-
-    nodes.forEach(function (node) {
-      const nRect = node.getBoundingClientRect();
-      const nx = nRect.left + nRect.width / 2 - rect.left;
-      const ny = nRect.top + nRect.height / 2 - rect.top;
-      const dist = Math.hypot(x - nx, y - ny);
-      node.classList.toggle("is-lit", dist <= LIT_RADIUS);
-    });
-  }
-
-  stage.addEventListener("pointermove", function (e) {
-    updateSpotlightAt(e.clientX, e.clientY);
-  });
-
-  stage.addEventListener("pointerdown", function (e) {
-    updateSpotlightAt(e.clientX, e.clientY);
-  });
-
-  nodes.forEach(function (node) {
-    node.addEventListener("focus", function () {
-      node.classList.add("is-lit");
-    });
-    node.addEventListener("blur", function () {
-      node.classList.remove("is-lit");
-    });
-  });
-
-  // Begin lichtbundel ergens subtiel in het midden
-  const initRect = stage.getBoundingClientRect();
-  updateSpotlightAt(initRect.left + initRect.width * 0.5, initRect.top + initRect.height * 0.5);
-})();
-
-// Artistieke index: kleine lichtcirkel met de muis + periodieke onthulling van 1 seconde
+// Artistieke index: kleine lichtcirkel met de muis + telkens 1 link voor 1 seconde onthuld
 (function initArtisticSpotlightIndex() {
   const stage = document.querySelector(".page-art-index #spotlight-stage");
   if (!stage) return;
 
   const nodes = Array.from(stage.querySelectorAll(".spotlight-node"));
-  const LIT_RADIUS = 85;
-  const REVEAL_INTERVAL_MS = 7000; // om de 7 seconden onthullen
-  const REVEAL_DURATION_MS = 1000; // precies 1 seconde zichtbaar
+  if (!nodes.length) return;
+
+  const LIT_RADIUS = 95;
+  const REVEAL_INTERVAL_MS = 6000; // om de 6 seconden 1 link onthullen
+  const REVEAL_DURATION_MS = 1000; // 1 seconde zichtbaar
+  let lastRevealedIndex = -1;
+  let peekTimeoutId = null;
 
   function updateBeam(clientX, clientY) {
     const rect = stage.getBoundingClientRect();
@@ -1496,30 +1453,38 @@ function parseObservationHour(timeStr, fallbackIndex) {
     });
   }
 
-  function pulseAllLinksForOneSecond() {
+  function revealSingleLinkForOneSecond() {
     nodes.forEach(function (node) {
-      node.classList.add("is-peeking");
+      node.classList.remove("is-peeking");
     });
+    if (peekTimeoutId) {
+      window.clearTimeout(peekTimeoutId);
+    }
 
-    window.setTimeout(function () {
-      nodes.forEach(function (node) {
-        node.classList.remove("is-peeking");
-      });
+    let nextIndex = Math.floor(Math.random() * nodes.length);
+    if (nodes.length > 1 && nextIndex === lastRevealedIndex) {
+      nextIndex = (nextIndex + 1) % nodes.length;
+    }
+    lastRevealedIndex = nextIndex;
+
+    const chosen = nodes[nextIndex];
+    chosen.classList.add("is-peeking");
+
+    peekTimeoutId = window.setTimeout(function () {
+      chosen.classList.remove("is-peeking");
     }, REVEAL_DURATION_MS);
   }
 
-  stage.addEventListener("pointermove", function (e) {
+  window.addEventListener("pointermove", function (e) {
     updateBeam(e.clientX, e.clientY);
   });
 
-  stage.addEventListener("pointerdown", function (e) {
+  window.addEventListener("pointerdown", function (e) {
     updateBeam(e.clientX, e.clientY);
   });
 
-  // Start met lichtstraal buiten het midden of in het midden
   const rect = stage.getBoundingClientRect();
   updateBeam(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5);
 
-  // Laat de links om de paar seconden 1 seconde uit het zwart komen
-  window.setInterval(pulseAllLinksForOneSecond, REVEAL_INTERVAL_MS);
+  window.setInterval(revealSingleLinkForOneSecond, REVEAL_INTERVAL_MS);
 })();
