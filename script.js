@@ -1468,3 +1468,58 @@ function parseObservationHour(timeStr, fallbackIndex) {
   const initRect = stage.getBoundingClientRect();
   updateSpotlightAt(initRect.left + initRect.width * 0.5, initRect.top + initRect.height * 0.5);
 })();
+
+// Artistieke index: kleine lichtcirkel met de muis + periodieke onthulling van 1 seconde
+(function initArtisticSpotlightIndex() {
+  const stage = document.querySelector(".page-art-index #spotlight-stage");
+  if (!stage) return;
+
+  const nodes = Array.from(stage.querySelectorAll(".spotlight-node"));
+  const LIT_RADIUS = 85;
+  const REVEAL_INTERVAL_MS = 7000; // om de 7 seconden onthullen
+  const REVEAL_DURATION_MS = 1000; // precies 1 seconde zichtbaar
+
+  function updateBeam(clientX, clientY) {
+    const rect = stage.getBoundingClientRect();
+    const x = Math.max(0, Math.min(rect.width, clientX - rect.left));
+    const y = Math.max(0, Math.min(rect.height, clientY - rect.top));
+
+    stage.style.setProperty("--mx", x + "px");
+    stage.style.setProperty("--my", y + "px");
+
+    nodes.forEach(function (node) {
+      const nRect = node.getBoundingClientRect();
+      const nx = nRect.left + nRect.width / 2 - rect.left;
+      const ny = nRect.top + nRect.height / 2 - rect.top;
+      const dist = Math.hypot(x - nx, y - ny);
+      node.classList.toggle("is-lit", dist <= LIT_RADIUS);
+    });
+  }
+
+  function pulseAllLinksForOneSecond() {
+    nodes.forEach(function (node) {
+      node.classList.add("is-peeking");
+    });
+
+    window.setTimeout(function () {
+      nodes.forEach(function (node) {
+        node.classList.remove("is-peeking");
+      });
+    }, REVEAL_DURATION_MS);
+  }
+
+  stage.addEventListener("pointermove", function (e) {
+    updateBeam(e.clientX, e.clientY);
+  });
+
+  stage.addEventListener("pointerdown", function (e) {
+    updateBeam(e.clientX, e.clientY);
+  });
+
+  // Start met lichtstraal buiten het midden of in het midden
+  const rect = stage.getBoundingClientRect();
+  updateBeam(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5);
+
+  // Laat de links om de paar seconden 1 seconde uit het zwart komen
+  window.setInterval(pulseAllLinksForOneSecond, REVEAL_INTERVAL_MS);
+})();
