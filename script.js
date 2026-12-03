@@ -1421,3 +1421,50 @@ function parseObservationHour(timeStr, fallbackIndex) {
     applyDataJsonObservations();
   }
 })();
+
+// Startpagina met cursor-lichtbundel (alleen actief op start.html)
+(function initStartSpotlight() {
+  const stage = document.getElementById("spotlight-stage");
+  if (!stage) return;
+
+  const nodes = Array.from(stage.querySelectorAll(".spotlight-node"));
+  const LIT_RADIUS = 175;
+
+  function updateSpotlightAt(clientX, clientY) {
+    const rect = stage.getBoundingClientRect();
+    const x = Math.max(0, Math.min(rect.width, clientX - rect.left));
+    const y = Math.max(0, Math.min(rect.height, clientY - rect.top));
+
+    stage.style.setProperty("--mx", x + "px");
+    stage.style.setProperty("--my", y + "px");
+
+    nodes.forEach(function (node) {
+      const nRect = node.getBoundingClientRect();
+      const nx = nRect.left + nRect.width / 2 - rect.left;
+      const ny = nRect.top + nRect.height / 2 - rect.top;
+      const dist = Math.hypot(x - nx, y - ny);
+      node.classList.toggle("is-lit", dist <= LIT_RADIUS);
+    });
+  }
+
+  stage.addEventListener("pointermove", function (e) {
+    updateSpotlightAt(e.clientX, e.clientY);
+  });
+
+  stage.addEventListener("pointerdown", function (e) {
+    updateSpotlightAt(e.clientX, e.clientY);
+  });
+
+  nodes.forEach(function (node) {
+    node.addEventListener("focus", function () {
+      node.classList.add("is-lit");
+    });
+    node.addEventListener("blur", function () {
+      node.classList.remove("is-lit");
+    });
+  });
+
+  // Begin lichtbundel ergens subtiel in het midden
+  const initRect = stage.getBoundingClientRect();
+  updateSpotlightAt(initRect.left + initRect.width * 0.5, initRect.top + initRect.height * 0.5);
+})();
