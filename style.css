@@ -948,55 +948,97 @@ body.page-art-index {
   border-color: #ffcf56;
 }
 
-/* Zaklamp rechtsboven: iets groter + licht op bij hover */
+/* Zaklamp rechtsboven: schiet aan bij hover als een echte lamp */
 .flashlight-back-link {
+  position: relative;
+  overflow: visible;
   width: 44px;
   height: 44px;
   color: inherit;
   border: 1px solid currentColor;
   opacity: 0.85;
   transition:
-    opacity 0.18s ease,
-    transform 0.18s ease,
-    color 0.18s ease,
-    border-color 0.18s ease,
-    box-shadow 0.2s ease,
-    background-color 0.2s ease;
+    opacity 0.14s ease,
+    transform 0.14s ease,
+    color 0.14s ease,
+    border-color 0.14s ease,
+    box-shadow 0.14s ease,
+    background-color 0.14s ease;
 }
 
 .flashlight-back-link .flashlight-icon {
+  position: relative;
+  z-index: 2;
   width: 24px;
   height: 24px;
-  transition: filter 0.2s ease, transform 0.2s ease;
+  transition: filter 0.14s ease, transform 0.14s ease;
+}
+
+/* Lichtbundel die uit de kop van de zaklamp schiet */
+.flashlight-back-link::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  width: 0;
+  height: 44px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 1;
+  background: linear-gradient(
+    to left,
+    rgba(255, 236, 153, 0.78) 0%,
+    rgba(255, 207, 86, 0.28) 45%,
+    rgba(255, 207, 86, 0) 100%
+  );
+  clip-path: polygon(100% 34%, 0% 0%, 0% 100%, 100% 66%);
+  filter: blur(2px);
+  transition: width 0.16s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.12s ease;
+}
+
+@keyframes lamp-ignite {
+  0% {
+    filter: drop-shadow(0 0 0 rgba(255, 224, 120, 0));
+  }
+  35% {
+    filter: drop-shadow(0 0 14px rgba(255, 248, 214, 1));
+  }
+  60% {
+    filter: drop-shadow(0 0 4px rgba(255, 207, 86, 0.55));
+  }
+  100% {
+    filter: drop-shadow(0 0 11px rgba(255, 224, 120, 0.95));
+  }
 }
 
 .flashlight-back-link:hover,
 .flashlight-back-link:focus-visible {
   opacity: 1;
-  color: #fff2b2;
-  border-color: #ffcf56;
-  background-color: rgba(255, 207, 86, 0.14);
-  box-shadow: 0 0 18px rgba(255, 207, 86, 0.65), inset 0 0 10px rgba(255, 242, 178, 0.35);
-  transform: scale(1.08);
+  color: #fff6c9;
+  border-color: #ffe28a;
+  background-color: rgba(255, 207, 86, 0.22);
+  box-shadow:
+    0 0 22px rgba(255, 207, 86, 0.85),
+    inset 0 0 12px rgba(255, 248, 214, 0.55);
+  transform: scale(1.06);
+}
+
+.flashlight-back-link:hover::after,
+.flashlight-back-link:focus-visible::after {
+  width: 78px;
+  opacity: 1;
 }
 
 .flashlight-back-link:hover .flashlight-icon,
 .flashlight-back-link:focus-visible .flashlight-icon {
-  filter: drop-shadow(0 0 8px rgba(255, 224, 120, 0.95));
-  transform: scale(1.06);
+  animation: lamp-ignite 0.24s ease forwards;
+  transform: scale(1.08);
 }
 
 .page-edition-06 .flashlight-back-link {
   color: #ffcf56;
-  border-color: rgba(255, 207, 86, 0.65);
-}
-
-.page-edition-06 .flashlight-back-link:hover,
-.page-edition-06 .flashlight-back-link:focus-visible {
-  color: #fff8d6;
-  border-color: #ffe28a;
-  background-color: rgba(255, 207, 86, 0.2);
-  box-shadow: 0 0 22px rgba(255, 207, 86, 0.8), inset 0 0 12px rgba(255, 248, 214, 0.45);
+  border-color: rgba(255, 207, 86, 0.7);
 }
 
 /* Index lichtbundel: iets groter dan voorheen */
