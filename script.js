@@ -1430,7 +1430,7 @@ function parseObservationHour(timeStr, fallbackIndex) {
   const nodes = Array.from(stage.querySelectorAll(".spotlight-node"));
   if (!nodes.length) return;
 
-  const LIT_RADIUS = 95;
+  const LIT_RADIUS = 120;
   const REVEAL_INTERVAL_MS = 6000; // om de 6 seconden 1 link onthullen
   const REVEAL_DURATION_MS = 1000; // 1 seconde zichtbaar
   let lastRevealedIndex = -1;
