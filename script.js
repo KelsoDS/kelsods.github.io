@@ -1622,12 +1622,12 @@ function parseObservationHour(timeStr, fallbackIndex) {
 // Fotopagina: elke foto in het TV-scherm plaatsen met multiply en strak gestapeld
 (function initTvPhotoFrames() {
   const isPhotoPage =
-    window.location.pathname.includes("photos") ||
+    window.location.pathname.includes("beeld") ||
     Boolean(document.querySelector(".photo-gallery, .photos-grid, #photo-gallery"));
 
   if (!isPhotoPage) return;
 
-  const TV_FRAME_SRC = "tv.jpg";
+  const TV_FRAME_SRC = "tv.png";
 
   const container =
     document.querySelector(".photo-gallery, .photos-grid, #photo-gallery") ||
