@@ -844,7 +844,7 @@ body.page-art-index {
   margin: 0;
   padding: 0;
   background: #01000e;
-  color: #01000e;
+  color: #000000;
   overflow: hidden;
   cursor: crosshair;
 }
