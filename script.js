@@ -1714,3 +1714,119 @@ fetch("data.json")
       console.error("[DATA.JSON FOUT — controleer op komma's/syntax]:", err);
     });
 })();
+
+// Centrale synchronisatie van data.json over alle pagina's en apparaten
+(function syncObservationsAcrossSite() {
+  const DATA_URL = "data.json";
+  let cachedObservations = null;
+
+  function normalizeObservations(raw) {
+    const list = Array.isArray(raw)
+      ? raw
+      : Array.isArray(raw && raw.observations)
+        ? raw.observations
+        : [];
+
+    return list.map(function (item, index) {
+      return {
+        index: index,
+        code: "OBS-" + String(index + 1).padStart(2, "0"),
+        day: (item && item.day) || "",
+        time: (item && item.time) || "",
+        text: (item && (item.text || item.title || item.note)) || ""
+      };
+    });
+  }
+
+  function applyObservationsToDom(observations) {
+    if (!Array.isArray(observations) || !observations.length) return;
+
+    window.STREET_OBSERVATIONS = observations;
+
+    // 1. Vul expliciete velden als die op de pagina aanwezig zijn
+    const dayEls = Array.from(document.querySelectorAll("[data-obs-day], .obs-day, .observation-day"));
+    const timeEls = Array.from(document.querySelectorAll("[data-obs-time], .obs-time, .observation-time"));
+    const textEls = Array.from(document.querySelectorAll("[data-obs-text], .obs-text, .observation-text"));
+
+    dayEls.forEach(function (el, i) {
+      const obs = observations[i % observations.length];
+      if (obs.day) el.textContent = obs.day;
+    });
+
+    timeEls.forEach(function (el, i) {
+      const obs = observations[i % observations.length];
+      if (obs.time) el.textContent = obs.time;
+    });
+
+    textEls.forEach(function (el, i) {
+      const obs = observations[i % observations.length];
+      if (obs.text) el.textContent = obs.text;
+    });
+
+    // 2. Vul observatiekaarten / items als ze geen aparte subvelden hebben
+    const cards = Array.from(
+      document.querySelectorAll(".observation-card, .obs-card, .obs-entry, [data-observation]")
+    );
+
+    cards.forEach(function (card, i) {
+      if (card.closest(".flashlight-back-link") || card.closest(".tv-unit")) return;
+      const obs = observations[i % observations.length];
+      const hasSubfields = card.querySelector("[data-obs-text], .obs-text, .observation-text");
+      if (hasSubfields) return;
+
+      const heading = card.querySelector("h1, h2, h3, h4, strong, .title");
+      const meta = card.querySelector("time, small, .meta, .timestamp");
+      const body = card.querySelector("p, .body, .copy");
+
+      if (heading && obs.text) {
+        heading.textContent = obs.text;
+      }
+      if (meta && (obs.day || obs.time)) {
+        meta.textContent = [obs.day, obs.time].filter(Boolean).join(" · ");
+      }
+      if (body && obs.text && !heading) {
+        body.textContent = obs.text;
+      }
+    });
+
+    document.dispatchEvent(
+      new CustomEvent("street-observations-synced", {
+        detail: { observations: observations }
+      })
+    );
+  }
+
+  function fetchAndSync() {
+    fetch(DATA_URL, { cache: "no-store" })
+      .then(function (res) {
+        if (!res.ok) {
+          throw new Error("HTTP " + res.status + " bij laden van " + DATA_URL);
+        }
+        return res.json();
+      })
+      .then(function (json) {
+        cachedObservations = normalizeObservations(json);
+        applyObservationsToDom(cachedObservations);
+      })
+      .catch(function (err) {
+        console.error("[SYNC FOUT — controleer data.json op geldige JSON/komma's]:", err);
+      });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", fetchAndSync);
+  } else {
+    fetchAndSync();
+  }
+
+  const observer = new MutationObserver(function () {
+    if (cachedObservations && cachedObservations.length) {
+      applyObservationsToDom(cachedObservations);
+    }
+  });
+
+  observer.observe(document.documentElement, {
+    childList: true,
+    subtree: true
+  });
+})();
