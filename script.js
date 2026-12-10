@@ -1565,3 +1565,56 @@ function parseObservationHour(timeStr, fallbackIndex) {
     });
   });
 })();
+
+// Hele website past gedrag aan op het lokale uur van de gebruiker (zonder klok of schakelaar)
+(function initSiteHourlyBehavior() {
+  document.body.classList.add("bb-surveillance");
+
+  function getHourRegime(date) {
+    const hour = date.getHours();
+    if (hour >= 6 && hour < 18) return "day";
+    if (hour >= 18 && hour < 22) return "dusk";
+    return "night";
+  }
+
+  function applyHourlyBehavior() {
+    const now = new Date();
+    const regime = getHourRegime(now);
+
+    document.body.classList.remove("site-hour-day", "site-hour-dusk", "site-hour-night");
+    document.body.classList.add("site-hour-" + regime);
+
+    // Op de zwarte indexpagina (zonder #spotlight-stage aanpassing nodig, enkel lichtstraal-sfeer)
+    const candidates = Array.from(
+      document.querySelectorAll(".cctv-monitor, .observation-card, .spotlight-node")
+    );
+
+    candidates.forEach(function (el) {
+      el.classList.remove("night-solo-target", "night-dimmed");
+    });
+
+    if (regime === "night" && candidates.length > 0) {
+      const idx = now.getHours() % candidates.length;
+      const chosen = candidates[idx];
+
+      // Op de indexpagina alleen de gekozen link vergroten zonder alle andere permanent zichtbaar te maken
+      if (chosen.classList.contains("spotlight-node")) {
+        chosen.style.transform = "translate(-50%, -50%) scale(1.85)";
+      } else {
+        chosen.classList.add("night-solo-target");
+        candidates.forEach(function (other, i) {
+          if (i !== idx) {
+            other.classList.add("night-dimmed");
+          }
+        });
+      }
+    } else {
+      document.querySelectorAll(".spotlight-node").forEach(function (node) {
+        node.style.transform = "translate(-50%, -50%)";
+      });
+    }
+  }
+
+  applyHourlyBehavior();
+  window.setInterval(applyHourlyBehavior, 30000);
+})();
