@@ -1197,9 +1197,8 @@ body.bb-surveillance.site-hour-night .night-dimmed {
   pointer-events: none;
   transition: opacity 0.35s ease;
 }
-
 /* ==========================================================================
-   FOTOPAGINA: FOTO ACHTER BEELDBUIS VAN TV_2.JPG MET MULTIPLY
+   FOTOPAGINA: FOTO IN BEELDBUIS (MULTIPLY), TV-BEHUIZING HELDER
    ========================================================================== */
 .tv-unit {
   position: relative;
@@ -1207,10 +1206,10 @@ body.bb-surveillance.site-hour-night .night-dimmed {
   width: 100%;
   aspect-ratio: 1 / 1;
   overflow: hidden;
-  background: #060a0d;
+  background: transparent;
 }
 
-/* Jouw foto zit exact achter het gebogen witte beeldbuisglas */
+/* Jouw foto achter het witte schermglas, gemengd met multiply */
 .tv-screen-slot {
   position: absolute;
   left: 14%;
@@ -1220,6 +1219,7 @@ body.bb-surveillance.site-hour-night .night-dimmed {
   border-radius: 14% / 18%;
   overflow: hidden;
   z-index: 1;
+  background: #ffffff;
 }
 
 .tv-screen-slot img {
@@ -1227,9 +1227,11 @@ body.bb-surveillance.site-hour-night .night-dimmed {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  mix-blend-mode: multiply;
+  filter: contrast(1.12);
 }
 
-/* De TV met wit schermglas valt via multiply over de foto heen */
+/* TV-frame behoudt zijn helderheid en contrast */
 .tv-frame-overlay {
   position: relative;
   display: block;
@@ -1238,5 +1240,6 @@ body.bb-surveillance.site-hour-night .night-dimmed {
   object-fit: contain;
   z-index: 2;
   pointer-events: none;
-  mix-blend-mode: multiply;
+  mix-blend-mode: normal;
+  filter: brightness(1.22) contrast(1.08);
 }
