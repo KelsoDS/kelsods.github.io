@@ -1670,3 +1670,17 @@ function parseObservationHour(timeStr, fallbackIndex) {
   });
   obs.observe(document.documentElement, { childList: true, subtree: true });
 })();
+
+fetch("data.json")
+  .then(function (response) {
+    if (!response.ok) {
+      throw new Error("Kon data.json niet laden: " + response.status);
+    }
+    return response.json();
+  })
+  .then(function (data) {
+    console.log("data.json geladen:", data);
+  })
+  .catch(function (error) {
+    console.error("Fout bij laden van data.json:", error);
+  });
