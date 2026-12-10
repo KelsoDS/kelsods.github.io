@@ -1198,7 +1198,7 @@ body.bb-surveillance.site-hour-night .night-dimmed {
   transition: opacity 0.35s ease;
 }
 /* ==========================================================================
-   FOTOPAGINA: FOTO IN BEELDBUIS (MULTIPLY), TV-BEHUIZING HELDER
+   FOTOPAGINA: FOTO IN BEELDBUIS MET MULTIPLY ZONDER DONKERE TV-BEHUIZING
    ========================================================================== */
 .tv-unit {
   position: relative;
@@ -1209,7 +1209,20 @@ body.bb-surveillance.site-hour-night .night-dimmed {
   background: transparent;
 }
 
-/* Jouw foto achter het witte schermglas, gemengd met multiply */
+/* 1. TV-behuizing staat onderaan en behoudt zijn helderheid */
+.tv-frame-overlay {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  z-index: 1;
+  pointer-events: none;
+  mix-blend-mode: normal;
+  filter: brightness(1.15) contrast(1.06);
+}
+
+/* 2. Beeldbuis-venster ligt erbovenop en mengt via multiply met het scherm */
 .tv-screen-slot {
   position: absolute;
   left: 14%;
@@ -1218,8 +1231,9 @@ body.bb-surveillance.site-hour-night .night-dimmed {
   height: 58%;
   border-radius: 14% / 18%;
   overflow: hidden;
-  z-index: 1;
-  background: #ffffff;
+  z-index: 2;
+  pointer-events: none;
+  mix-blend-mode: multiply;
 }
 
 .tv-screen-slot img {
@@ -1227,19 +1241,5 @@ body.bb-surveillance.site-hour-night .night-dimmed {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  mix-blend-mode: multiply;
   filter: contrast(1.12);
-}
-
-/* TV-frame behoudt zijn helderheid en contrast */
-.tv-frame-overlay {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  z-index: 2;
-  pointer-events: none;
-  mix-blend-mode: normal;
-  filter: brightness(1.22) contrast(1.08);
 }
