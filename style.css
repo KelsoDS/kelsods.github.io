@@ -843,8 +843,8 @@ body {
 body.page-art-index {
   margin: 0;
   padding: 0;
-  background: 01000e;
-  color: #ffffff;
+  background: #01000e;
+  color: #01000e;
   overflow: hidden;
   cursor: crosshair;
 }
