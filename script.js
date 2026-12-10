@@ -1621,7 +1621,10 @@ function parseObservationHour(timeStr, fallbackIndex) {
 
 (function initTvFramesSafe() {
   const TV_SRC = "beeld/tv.png";
-
+  
+const preloadTv = new Image();
+preloadTv.src = TV_SRC;
+  
   function applyTvToImages() {
     const imgs = Array.from(document.querySelectorAll("img")).filter(function (img) {
       if (!(img instanceof HTMLImageElement)) return false;
