@@ -1197,8 +1197,9 @@ body.bb-surveillance.site-hour-night .night-dimmed {
   pointer-events: none;
   transition: opacity 0.35s ease;
 }
+
 /* ==========================================================================
-   FOTOPAGINA: FOTO IN BEELDBUIS MET MULTIPLY ZONDER DONKERE TV-BEHUIZING
+   FOTOPAGINA: FOTO IN MULTIPLY OVER HET SCHERMGLAS, TV-BEHUIZING HELDER
    ========================================================================== */
 .tv-unit {
   position: relative;
@@ -1209,7 +1210,7 @@ body.bb-surveillance.site-hour-night .night-dimmed {
   background: transparent;
 }
 
-/* 1. TV-behuizing staat onderaan en behoudt zijn helderheid */
+/* 1. De TV staat op de basislaag en blijft helder */
 .tv-frame-overlay {
   position: relative;
   display: block;
@@ -1222,7 +1223,7 @@ body.bb-surveillance.site-hour-night .night-dimmed {
   filter: brightness(1.15) contrast(1.06);
 }
 
-/* 2. Beeldbuis-venster ligt erbovenop en mengt via multiply met het scherm */
+/* 2. Het schermvenster met jouw foto ligt op het schermglas en mengt via multiply */
 .tv-screen-slot {
   position: absolute;
   left: 14%;
