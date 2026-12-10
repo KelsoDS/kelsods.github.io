@@ -1684,3 +1684,33 @@ fetch("data.json")
   .catch(function (error) {
     console.error("Fout bij laden van data.json:", error);
   });
+
+// Haal observaties uit data.json op als gedeelde bron voor de pagina's
+(function loadStreetObservationsJson() {
+  fetch("data.json")
+    .then(function (response) {
+      if (!response.ok) {
+        throw new Error("HTTP " + response.status + " bij laden van data.json");
+      }
+      return response.json();
+    })
+    .then(function (jsonData) {
+      const list = Array.isArray(jsonData)
+        ? jsonData
+        : Array.isArray(jsonData && jsonData.observations)
+          ? jsonData.observations
+          : [];
+
+      window.STREET_OBSERVATIONS = list;
+      window.STREET_PHOTOS = Array.isArray(jsonData && jsonData.photos) ? jsonData.photos : [];
+
+      document.dispatchEvent(
+        new CustomEvent("street-observations-loaded", {
+          detail: { observations: list, photos: window.STREET_PHOTOS }
+        })
+      );
+    })
+    .catch(function (err) {
+      console.error("[DATA.JSON FOUT — controleer op komma's/syntax]:", err);
+    });
+})();
