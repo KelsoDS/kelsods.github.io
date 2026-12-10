@@ -1619,73 +1619,54 @@ function parseObservationHour(timeStr, fallbackIndex) {
   window.setInterval(applyHourlyBehavior, 30000);
 })();
 
-// Fotopagina: zet alle foto's (ook dynamisch geladen foto's) in beeld/tv.png met multiply
-(function initTvPhotoFrames() {
-  const TV_FRAME_SRC = "beeld/tv.png";
+(function initTvFramesSafe() {
+  const TV_SRC = "beeld/tv.png";
 
-  function isCandidatePhoto(img) {
-    if (!img || !(img instanceof HTMLImageElement)) return false;
-    if (img.closest(".flashlight-back-link")) return false;
-    if (img.closest(".tv-unit")) return false;
-    if (img.classList.contains("tv-frame-overlay")) return false;
+  function applyTvToImages() {
+    const imgs = Array.from(document.querySelectorAll("img")).filter(function (img) {
+      if (!(img instanceof HTMLImageElement)) return false;
+      if (img.closest(".flashlight-back-link")) return false;
+      if (img.closest(".tv-unit")) return false;
+      if (img.classList.contains("tv-frame-overlay")) return false;
 
-    const src = (img.getAttribute("src") || "").toLowerCase();
-    if (src.includes("tv.png") || src.includes("tv.jpg")) return false;
+      const src = (img.getAttribute("src") || "").toLowerCase();
+      if (src.includes("tv.png") || src.includes("tv.jpg")) return false;
+      return true;
+    });
 
-    // Laat iconen/zaklamp met rust; pak foto's uit 'beeld/' of uit de hoofdinhoud
-    if (src.includes("beeld/")) return true;
-    return Boolean(img.closest("main, #gallery, .gallery, .photos, .photo-grid, section, article"));
-  }
-
-  function wrapPhotosInTv() {
-    const imgs = Array.from(document.querySelectorAll("img")).filter(isCandidatePhoto);
     if (!imgs.length) return;
 
     imgs.forEach(function (img) {
-      const parent = img.parentElement;
-      if (!parent) return;
-
-      const galleryContainer =
-        parent.closest("main, #gallery, .gallery, .photos, .photo-grid, .cctv-grid, .tv-stack-gallery") ||
-        parent;
-      galleryContainer.classList.add("tv-stack-gallery");
-
       const tvUnit = document.createElement("div");
       tvUnit.className = "tv-unit";
 
-      const screenSlot = document.createElement("div");
-      screenSlot.className = "tv-screen-slot";
-      screenSlot.appendChild(img);
-
       const frameImg = document.createElement("img");
-      frameImg.src = TV_FRAME_SRC;
+      frameImg.src = TV_SRC;
       frameImg.alt = "";
       frameImg.className = "tv-frame-overlay";
       frameImg.setAttribute("aria-hidden", "true");
 
-      tvUnit.appendChild(screenSlot);
-      tvUnit.appendChild(frameImg);
+      const screenSlot = document.createElement("div");
+      screenSlot.className = "tv-screen-slot";
 
-      if (parent !== galleryContainer && parent.children.length === 0) {
-        parent.replaceWith(tvUnit);
-      } else if (parent === galleryContainer) {
-        galleryContainer.appendChild(tvUnit);
-      } else {
-        parent.insertAdjacentElement("afterend", tvUnit);
-      }
+      // Vervang de foto op zijn exacte plek zodat je originele grid/rijen intact blijven
+      img.replaceWith(tvUnit);
+      screenSlot.appendChild(img);
+      tvUnit.appendChild(frameImg);
+      tvUnit.appendChild(screenSlot);
     });
   }
 
-  wrapPhotosInTv();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", applyTvToImages);
+  } else {
+    applyTvToImages();
+  }
 
-  const observer = new MutationObserver(function () {
-    wrapPhotosInTv();
+  window.addEventListener("load", applyTvToImages);
+
+  const obs = new MutationObserver(function () {
+    applyTvToImages();
   });
-
-  observer.observe(document.documentElement, {
-    childList: true,
-    subtree: true
-  });
-
-  window.addEventListener("load", wrapPhotosInTv);
+  obs.observe(document.documentElement, { childList: true, subtree: true });
 })();
