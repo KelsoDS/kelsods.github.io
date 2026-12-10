@@ -1618,3 +1618,57 @@ function parseObservationHour(timeStr, fallbackIndex) {
   applyHourlyBehavior();
   window.setInterval(applyHourlyBehavior, 30000);
 })();
+
+// Fotopagina: elke foto in het TV-scherm plaatsen met multiply en strak gestapeld
+(function initTvPhotoFrames() {
+  const isPhotoPage =
+    window.location.pathname.includes("photos") ||
+    Boolean(document.querySelector(".photo-gallery, .photos-grid, #photo-gallery"));
+
+  if (!isPhotoPage) return;
+
+  const TV_FRAME_SRC = "tv.jpg";
+
+  const container =
+    document.querySelector(".photo-gallery, .photos-grid, #photo-gallery") ||
+    document.querySelector("main") ||
+    document.body;
+
+  const imgs = Array.from(container.querySelectorAll("img")).filter(function (img) {
+    return (
+      !img.closest(".flashlight-back-link") &&
+      !img.closest(".tv-unit") &&
+      !img.classList.contains("tv-frame-overlay")
+    );
+  });
+
+  if (!imgs.length) return;
+
+  container.classList.add("tv-stack-gallery");
+
+  imgs.forEach(function (img) {
+    const wrapper = img.parentElement && img.parentElement !== container ? img.parentElement : null;
+
+    const tvUnit = document.createElement("div");
+    tvUnit.className = "tv-unit";
+
+    const screenSlot = document.createElement("div");
+    screenSlot.className = "tv-screen-slot";
+    screenSlot.appendChild(img);
+
+    const frameImg = document.createElement("img");
+    frameImg.src = TV_FRAME_SRC;
+    frameImg.alt = "";
+    frameImg.className = "tv-frame-overlay";
+    frameImg.setAttribute("aria-hidden", "true");
+
+    tvUnit.appendChild(screenSlot);
+    tvUnit.appendChild(frameImg);
+
+    if (wrapper && wrapper.children.length === 1) {
+      wrapper.replaceWith(tvUnit);
+    } else {
+      img.replaceWith(tvUnit);
+    }
+  });
+})();
