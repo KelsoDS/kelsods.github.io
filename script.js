@@ -1567,7 +1567,8 @@ function parseObservationHour(timeStr, fallbackIndex) {
 })();
 
 // Big Brother / CCTV-omkadering voor de hele site en alle foto's op de fotopagina
-(function initBigBrotherSurveillance() {
+// Zet alle foto's op de fotopagina in de TV (tv.jpg) en stapel ze strak op elkaar (cctv_2.jpg-stijl)
+(function initStackedTvGallery() {
   document.body.classList.add("bb-surveillance");
 
   const isPhotoPage =
@@ -1576,14 +1577,84 @@ function parseObservationHour(timeStr, fallbackIndex) {
 
   if (!isPhotoPage) return;
 
+  const TV_IMAGE_SRC = "tv.jpg"; // pas aan indien tv.jpg in een map staat, bijv. "img/tv.jpg"
+
   const container =
     document.querySelector(".photo-gallery, .photos-grid, #photo-gallery") ||
     document.querySelector("main") ||
     document.body;
 
   const imgs = Array.from(container.querySelectorAll("img")).filter(function (img) {
-    return !img.closest(".flashlight-back-link") && !img.closest(".cctv-monitor");
+    return (
+      !img.closest(".flashlight-back-link") &&
+      !img.closest(".cctv-monitor") &&
+      !img.classList.contains("cctv-tv-frame")
+    );
   });
+
+  if (!imgs.length) return;
+
+  container.classList.add("cctv-grid");
+
+  const trackPresets = [
+    { tx: "18%", ty: "20%", tw: "46%", th: "52%", id: "TRK-01", conf: "98.2%" },
+    { tx: "24%", ty: "26%", tw: "42%", th: "46%", id: "TRK-02", conf: "95.6%" },
+    { tx: "14%", ty: "18%", tw: "52%", th: "54%", id: "TRK-03", conf: "99.1%" },
+    { tx: "22%", ty: "22%", tw: "44%", th: "48%", id: "TRK-04", conf: "92.8%" }
+  ];
+
+  imgs.forEach(function (img, index) {
+    const preset = trackPresets[index % trackPresets.length];
+    const camNum = String(index + 1).padStart(2, "0");
+    const hr = String((8 + index * 2) % 24).padStart(2, "0");
+    const min = String((12 + index * 9) % 60).padStart(2, "0");
+    const sec = String((5 + index * 14) % 60).padStart(2, "0");
+
+    const wrapper = img.parentElement && img.parentElement !== container ? img.parentElement : null;
+
+    const monitor = document.createElement("article");
+    monitor.className = "cctv-monitor";
+
+    const hudTop = document.createElement("div");
+    hudTop.className = "cctv-hud-top";
+    hudTop.innerHTML =
+      '<span class="cctv-rec"><span class="cctv-rec-dot"></span>REC</span>' +
+      '<span class="cctv-cam-tag">TV-' + camNum + " · " + hr + ":" + min + ":" + sec + "</span>";
+
+    const tubePhoto = document.createElement("div");
+    tubePhoto.className = "cctv-tube-photo";
+    tubePhoto.appendChild(img);
+
+    const tvOverlay = document.createElement("img");
+    tvOverlay.src = TV_IMAGE_SRC;
+    tvOverlay.alt = "";
+    tvOverlay.className = "cctv-tv-frame";
+    tvOverlay.setAttribute("aria-hidden", "true");
+
+    const trackBox = document.createElement("div");
+    trackBox.className = "cctv-track-box";
+    trackBox.style.setProperty("--tx", preset.tx);
+    trackBox.style.setProperty("--ty", preset.ty);
+    trackBox.style.setProperty("--tw", preset.tw);
+    trackBox.style.setProperty("--th", preset.th);
+
+    const trackData = document.createElement("div");
+    trackData.className = "cctv-track-data";
+    trackData.innerHTML = preset.id + " // " + preset.conf;
+
+    monitor.appendChild(hudTop);
+    monitor.appendChild(tubePhoto);
+    monitor.appendChild(tvOverlay);
+    monitor.appendChild(trackBox);
+    monitor.appendChild(trackData);
+
+    if (wrapper && wrapper.children.length === 1) {
+      wrapper.replaceWith(monitor);
+    } else {
+      img.replaceWith(monitor);
+    }
+  });
+})();
 
   if (!imgs.length) return;
 
