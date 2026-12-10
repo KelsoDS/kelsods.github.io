@@ -635,9 +635,9 @@ body {
 }
 
 #map-route-line {
-  stroke: #ffcf56;
+  stroke: #de0202;
   stroke-width: 4;
-  stroke-dasharray: 10 10;
+  stroke-dasharray: 15 15;
 }
 
 #map-pins-layer {
@@ -651,7 +651,7 @@ body {
   padding: 6px 10px;
   background: #141820;
   color: #ffffff;
-  border: 1px solid #ffcf56;
+  border: 1px solid #de0202;
   font-size: 0.7rem;
   cursor: pointer;
   white-space: nowrap;
