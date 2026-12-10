@@ -1286,3 +1286,88 @@ body.page-art-index.bb-surveillance #spotlight-beam {
   font-size: 0.64rem;
   color: #8ad6b6;
 }
+
+/* ==========================================================================
+   HELE WEBSITE: GEDRAG OP BASIS VAN HET UUR VAN DE GEBRUIKER
+   ========================================================================== */
+
+/* Overdag (06:00 - 17:59): heldere surveillance-weergave */
+body.bb-surveillance.site-hour-day {
+  --bb-bg: #12211b;
+  --bb-panel: rgba(232, 243, 236, 0.94);
+  --bb-ink: #0b1c14;
+  --bb-accent: #185c3c;
+  --bb-line: rgba(24, 92, 60, 0.45);
+  --bb-scan-opacity: 0.14;
+  --bb-night-scale: 1;
+}
+
+/* Avond / schemer (18:00 - 21:59): gedimd donkerblauw/groen */
+body.bb-surveillance.site-hour-dusk {
+  --bb-bg: #081217;
+  --bb-panel: rgba(9, 20, 26, 0.94);
+  --bb-ink: #b9f5d4;
+  --bb-accent: #4ee39c;
+  --bb-line: rgba(78, 227, 156, 0.35);
+  --bb-scan-opacity: 0.28;
+  --bb-night-scale: 1;
+}
+
+/* Diepe nacht (22:00 - 05:59, bijv. 23:40): donker & 1 item 3x uitvergroot */
+body.bb-surveillance.site-hour-night {
+  --bb-bg: #030608;
+  --bb-panel: rgba(4, 9, 12, 0.96);
+  --bb-ink: #8effbe;
+  --bb-accent: #6effb0;
+  --bb-line: rgba(110, 255, 176, 0.55);
+  --bb-scan-opacity: 0.42;
+  --bb-night-scale: 3;
+}
+
+body.bb-surveillance {
+  background-color: var(--bb-bg, #060a0d);
+  color: var(--bb-ink, #c8f7dc);
+  transition: background-color 0.35s ease, color 0.35s ease;
+}
+
+body.bb-surveillance::before {
+  opacity: var(--bb-scan-opacity, 0.25);
+}
+
+body.bb-surveillance .control-panel {
+  background: var(--bb-panel, rgba(6, 12, 16, 0.94));
+  color: var(--bb-ink, #8ef5b5);
+  border-bottom-color: var(--bb-line, rgba(74, 246, 138, 0.35));
+}
+
+/* Overdag lichter veld voor observaties & kaarten */
+body.bb-surveillance.site-hour-day .observation-card,
+body.bb-surveillance.site-hour-day .edition-panel,
+body.bb-surveillance.site-hour-day #map-inspector,
+body.bb-surveillance.site-hour-day .cctv-monitor {
+  background-color: rgba(236, 245, 239, 0.92);
+  color: #0b1c14;
+  border-color: rgba(24, 92, 60, 0.45);
+}
+
+body.bb-surveillance.site-hour-day .cctv-hud-bottom {
+  background: #dcebe2;
+  color: #0b1c14;
+  border-top-color: rgba(24, 92, 60, 0.35);
+}
+
+/* 's Nachts: enkel het uitgelichte subject wordt 3x groter getoond */
+body.bb-surveillance.site-hour-night .night-solo-target {
+  position: relative;
+  z-index: 20;
+  transform: scale(var(--bb-night-scale, 3));
+  transform-origin: center center;
+  box-shadow: 0 0 40px rgba(110, 255, 176, 0.28);
+  border-color: #6effb0;
+}
+
+body.bb-surveillance.site-hour-night .night-dimmed {
+  opacity: 0.06;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
