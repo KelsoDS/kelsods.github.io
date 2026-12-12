@@ -594,7 +594,9 @@ document.addEventListener("DOMContentLoaded", function () {
   const isEdition5Page =
     path.includes("editie05") ||
     path.includes("edition05") ||
-    Boolean(document.querySelector("[data-edition-05], .edition05-stage"));
+    path.includes("editie5") ||
+    path.includes("edition5") ||
+    Boolean(document.querySelector("[data-edition-05], .edition05-stage, .page-edition-05"));
 
   if (!isEdition5Page) return;
 
