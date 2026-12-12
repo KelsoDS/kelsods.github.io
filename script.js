@@ -1646,13 +1646,13 @@ function parseObservationHour(timeStr, fallbackIndex) {
 
     photoPaths.forEach(function (rawPath, idx) {
       if (!rawPath) return;
-      const src = rawPath.includes("/") ? rawPath : "beeld/" + rawPath;
+      const raw = rawPath.includes("/") ? rawPath : "beeld/" + rawPath;
 
       const tile = document.createElement("div");
       tile.className = "cctv-tv-tile";
 
       const img = document.createElement("img");
-      img.src = src;
+      img.src = encodeURI(raw);
       img.alt = "CCTV Monitor " + String(idx + 1).padStart(2, "0");
       img.loading = "lazy";
 
