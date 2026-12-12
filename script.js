@@ -588,141 +588,159 @@ document.addEventListener("DOMContentLoaded", function () {
   }
   });
 
-// Editie 05: De pagina is één dag (gekoppeld aan typografie-observaties)
-(function initEdition05Day() {
-  const section = document.getElementById("edition-05-day");
-  const track = document.getElementById("day-timeline-track");
-  const hourEl = document.getElementById("day-clock-hour");
-  const phaseEl = document.getElementById("day-clock-phase");
+// Timetable / Editie 05: klok rechtsboven, centrale camerapaal op scroll, L/R typografie + kleurverandering
+(function initEdition05SurveillanceTimeline() {
+  const path = window.location.pathname.toLowerCase();
+  const isTimetablePage =
+    path.includes("timetable") ||
+    path.includes("editie") ||
+    path.includes("edition") ||
+    Boolean(document.querySelector("[data-edition-05], .edition05-stage"));
 
-  if (!section || !track || !hourEl || !phaseEl) return;
+  if (!isTimetablePage) return;
 
-  const PX_PER_HOUR = 150;
-  const TOTAL_HOURS = 24;
-  track.style.height = TOTAL_HOURS * PX_PER_HOUR + "px";
+  const POLE_SRC = "beeld/camerapaal.png";
 
-  const fallbackArtifacts = [
-    { hour: 0, xPct: 18, tilt: -3, title: "Verdwaald winkelkarretje", note: "Blijft haken achter een stoeprand" },
-    { hour: 2, xPct: 62, tilt: 4, title: "Vergeten paraplu", note: "Binnenstebuiten in de wind" },
-    { hour: 4, xPct: 30, tilt: -2, title: "Melkkrat voor bakkerij", note: "Eerste metaalklik op het asfalt" },
-    { hour: 6, xPct: 70, tilt: 2, title: "Koffiekop op een paaltje", note: "Laatste slok koud geworden" },
-    { hour: 8, xPct: 14, tilt: -1, title: "Losgeslagen krant", note: "Schuift langs schoenpunten" },
-    { hour: 10, xPct: 56, tilt: 3, title: "Gele markeringstape", note: "Om een scheur in de stoep" },
-    { hour: 12, xPct: 24, tilt: 0, title: "Zonnebril op een bankje", note: "Hard licht, korte schaduwen" },
-    { hour: 14, xPct: 68, tilt: -2, title: "Krijttekeningen op tegels", note: "Halverwege uitgeveegd" },
-    { hour: 16, xPct: 20, tilt: 2, title: "Verdwaalde ballon", note: "Vast in een lage boomtak" },
-    { hour: 18, xPct: 58, tilt: -3, title: "Groene bezorgtas", note: "Even neergezet tegen gevel" },
-    { hour: 20, xPct: 16, tilt: 1, title: "Neonschijn op natte klinkers", note: "Eerste reflecties na schemer" },
-    { hour: 22, xPct: 64, tilt: -4, title: "Eenzame linkerhandschoen", note: "Bij de nachtbushalte" },
-    { hour: 23, xPct: 36, tilt: 2, title: "Knipperende straatlantaarn", note: "Telt de laatste stappen" }
-  ];
-
-  for (let h = 0; h < TOTAL_HOURS; h++) {
-    const band = document.createElement("div");
-    band.className = "day-hour-band";
-    band.style.top = h * PX_PER_HOUR + "px";
-    track.appendChild(band);
+  function parseHourFromTimeStr(timeStr) {
+    if (!timeStr) return 12;
+    const match = String(timeStr).trim().match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?$/i);
+    if (!match) return 12;
+    let hour = parseInt(match[1], 10);
+    const period = (match[3] || "").toUpperCase();
+    if (period === "PM" && hour < 12) hour += 12;
+    if (period === "AM" && hour === 12) hour = 0;
+    return hour;
   }
 
-  function renderTimelineItems(items) {
-    track.querySelectorAll(".day-street-item").forEach(function (el) {
-      el.remove();
+  function applyHourThemeForSlot(timeStr) {
+    const hour = parseHourFromTimeStr(timeStr);
+    const root = document.documentElement;
+    const body = document.body;
+
+    root.classList.remove("site-hour-day", "site-hour-dusk", "site-hour-night");
+    body.classList.remove("site-hour-day", "site-hour-dusk", "site-hour-night");
+
+    let mode = "site-hour-day";
+    if (hour >= 22 || hour < 6) {
+      mode = "site-hour-night";
+    } else if ((hour >= 6 && hour < 9) || (hour >= 18 && hour < 22)) {
+      mode = "site-hour-dusk";
+    }
+
+    root.classList.add(mode);
+    body.classList.add(mode);
+  }
+
+  function buildEdition05(observations) {
+    if (!Array.isArray(observations) || !observations.length) return;
+
+    const host = document.querySelector("main") || document.body;
+    host.innerHTML = "";
+
+    const stage = document.createElement("section");
+    stage.className = "edition05-stage";
+
+    // 1. Klok rechtsboven
+    const clock = document.createElement("div");
+    clock.className = "edition05-clock";
+    clock.innerHTML = `
+      <span class="clock-time" id="ed05-clock-time">${observations[0].time || "00:00"}</span>
+      <span class="clock-day" id="ed05-clock-day">${observations[0].day || ""}</span>
+    `;
+
+    // 2. Centrale camerapaal
+    const poleLayer = document.createElement("div");
+    poleLayer.className = "edition05-pole-layer";
+    const poleImg = document.createElement("img");
+    poleImg.className = "edition05-pole";
+    poleImg.src = encodeURI(POLE_SRC);
+    poleImg.alt = "Surveillance Camera Pole";
+    poleLayer.appendChild(poleImg);
+
+    // 3. Tijdssloten links en rechts
+    const timeline = document.createElement("div");
+    timeline.className = "edition05-timeline";
+
+    const slotEls = observations.map(function (obs, idx) {
+      const side = Math.random() < 0.5 ? "side-left" : "side-right";
+      const article = document.createElement("article");
+      article.className = "edition05-slot " + side + (idx === 0 ? " is-active" : "");
+      article.dataset.time = obs.time || "";
+      article.dataset.day = obs.day || "";
+
+      article.innerHTML = `
+        <span class="edition05-slot-meta">${[obs.day, obs.time].filter(Boolean).join(" · ")}</span>
+        <h2 class="edition05-slot-text">${obs.text || ""}</h2>
+      `;
+
+      timeline.appendChild(article);
+      return article;
     });
 
-    const hourCounters = {};
+    stage.appendChild(clock);
+    stage.appendChild(poleLayer);
+    stage.appendChild(timeline);
+    host.appendChild(stage);
 
-    items.forEach(function (item) {
-      const countInHour = hourCounters[item.hour] || 0;
-      hourCounters[item.hour] = countInHour + 1;
+    const clockTimeEl = document.getElementById("ed05-clock-time");
+    const clockDayEl = document.getElementById("ed05-clock-day");
 
-      const el = document.createElement("article");
-      el.className = "day-street-item";
-      const hh = String(item.hour).padStart(2, "0") + ":00";
-      const topPx = item.hour * PX_PER_HOUR + 18 + ((countInHour * 46) % 88);
-      const leftPct = Math.max(8, Math.min(68, item.xPct));
+    function updateOnScroll() {
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const progress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
 
-      el.style.top = topPx + "px";
-      el.style.left = leftPct + "%";
-      el.style.transform = `rotate(${item.tilt}deg)`;
+      // Camerapaal draait rond zijn verticale Y-as mee met scroll
+      // Oscilleert realistisch tussen -34deg en +34deg zodat de 2D-paal nooit plat wordt
+      const angleY = Math.sin(progress * Math.PI * 4) * 34;
+      const lightShift = 1 + Math.sin(progress * Math.PI * 4) * 0.1;
+      poleImg.style.transform = `rotateY(${angleY.toFixed(2)}deg)`;
+      poleImg.style.filter = `brightness(${lightShift.toFixed(2)})`;
 
-      const hourSpan = document.createElement("span");
-      hourSpan.className = "item-hour";
-      hourSpan.textContent = item.metaLabel ? `${hh} · ${item.metaLabel}` : hh;
+      // Bepaal welk tijdsslot het dichtst bij het midden van het scherm staat
+      const viewportMid = window.innerHeight * 0.5;
+      let activeSlot = slotEls[0];
+      let bestDist = Infinity;
 
-      const titleSpan = document.createElement("span");
-      titleSpan.className = "item-title";
-      titleSpan.textContent = item.title;
-
-      el.appendChild(hourSpan);
-      el.appendChild(titleSpan);
-
-      if (item.note) {
-        const noteSpan = document.createElement("span");
-        noteSpan.className = "item-note";
-        noteSpan.textContent = item.note;
-        el.appendChild(noteSpan);
-      }
-
-      track.appendChild(el);
-    });
-  }
-
-  function getDayAtmosphere(hourFloat) {
-    if (hourFloat < 5 || hourFloat >= 21) {
-      return { phase: "NACHT", bg: "#090b10", fg: "#eef1f7", accent: "#7aa2ff" };
-    }
-    if (hourFloat < 9) {
-      return { phase: "OCHTEND", bg: "#f4ede2", fg: "#181818", accent: "#c85a17" };
-    }
-    if (hourFloat < 17) {
-      return { phase: "DAG", bg: "#ffffff", fg: "#111111", accent: "#0057b8" };
-    }
-    return { phase: "AVOND", bg: "#1f1826", fg: "#f7efe6", accent: "#ff9f43" };
-  }
-
-  function updateDayByScroll() {
-    const rect = section.getBoundingClientRect();
-    const trackHeight = track.offsetHeight || TOTAL_HOURS * PX_PER_HOUR;
-    const rawOffset = -rect.top;
-    const clampedOffset = Math.max(0, Math.min(trackHeight - 1, rawOffset));
-    const hourFloat = Math.min(23.99, clampedOffset / PX_PER_HOUR);
-
-    const wholeHour = Math.floor(hourFloat);
-    const minutes = Math.floor((hourFloat - wholeHour) * 60);
-    const formattedTime =
-      String(wholeHour).padStart(2, "0") + ":" + String(minutes).padStart(2, "0");
-
-    const mood = getDayAtmosphere(hourFloat);
-    hourEl.textContent = formattedTime;
-    phaseEl.textContent = mood.phase;
-
-    section.style.setProperty("--day-bg", mood.bg);
-    section.style.setProperty("--day-fg", mood.fg);
-    section.style.setProperty("--day-accent", mood.accent);
-  }
-
-  loadTypographyObservationsForEditions().then(function (obsList) {
-    if (obsList.length > 0) {
-      const mapped = obsList.map(function (obs, idx) {
-        return {
-          hour: parseObservationHour(obs.time, idx),
-          xPct: 12 + ((idx * 19) % 56),
-          tilt: ((idx % 5) - 2) * 1.5,
-          title: obs.text,
-          metaLabel: [obs.day, obs.time].filter(Boolean).join(" · "),
-          note: ""
-        };
+      slotEls.forEach(function (el) {
+        const rect = el.getBoundingClientRect();
+        const elMid = rect.top + rect.height / 2;
+        const dist = Math.abs(elMid - viewportMid);
+        if (dist < bestDist) {
+          bestDist = dist;
+          activeSlot = el;
+        }
       });
-      renderTimelineItems(mapped);
-    } else {
-      renderTimelineItems(fallbackArtifacts);
-    }
-    updateDayByScroll();
-  });
 
-  window.addEventListener("scroll", updateDayByScroll, { passive: true });
-  window.addEventListener("resize", updateDayByScroll);
-  updateDayByScroll();
+      slotEls.forEach(function (el) {
+        el.classList.toggle("is-active", el === activeSlot);
+      });
+
+      if (activeSlot) {
+        const t = activeSlot.dataset.time || "";
+        const d = activeSlot.dataset.day || "";
+        if (clockTimeEl) clockTimeEl.textContent = t;
+        if (clockDayEl) clockDayEl.textContent = d;
+        applyHourThemeForSlot(t);
+      }
+    }
+
+    window.addEventListener("scroll", updateOnScroll, { passive: true });
+    window.addEventListener("resize", updateOnScroll);
+    updateOnScroll();
+  }
+
+  fetch("data.json", { cache: "no-store" })
+    .then(function (res) {
+      if (!res.ok) throw new Error("Kon data.json niet laden");
+      return res.json();
+    })
+    .then(function (data) {
+      const list = Array.isArray(data && data.observations) ? data.observations : [];
+      buildEdition05(list);
+    })
+    .catch(function (err) {
+      console.error("[EDITION 05] Fout bij laden van data.json:", err);
+    });
 })();
 
 // Editie 06: De pagina is een kaart (random zoom + chronologisch bladeren met pijltjes)
