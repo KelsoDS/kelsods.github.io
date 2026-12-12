@@ -530,12 +530,14 @@ body {
   align-items: flex-end;
   justify-content: center;
   z-index: 10;
-  padding-bottom: 3vh;
+  padding-top: 12vh;    /* Maakt meer ruimte boven de paal, net onder de klok */
+  padding-bottom: 0;     /* Schuift de onderkant van de paal omlaag */
 }
 
 model-viewer.edition05-pole-3d {
-  width: min(54vw, 660px);
-  height: 85vh;
+  width: min(68vw, 860px);
+  height: 100vh;          /* Lager dan 86vh zodat hij niet tegen de klok rechtsboven komt */
+  transform: translateY(4vh); /* Extra kleine duw omlaag (verhoog bijv. naar 6vh of 8vh als hij nog lager moet) */
   background-color: transparent;
   --poster-color: transparent;
   pointer-events: none;
