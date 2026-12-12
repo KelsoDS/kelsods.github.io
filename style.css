@@ -501,7 +501,7 @@ body {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   pointer-events: none;
-  text-align: right;
+  text-align: center;
 }
 
 .edition05-clock .clock-time {
