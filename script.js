@@ -1619,62 +1619,6 @@ function parseObservationHour(timeStr, fallbackIndex) {
   window.setInterval(applyHourlyBehavior, 30000);
 })();
 
-// Fotopagina: laad alle kant-en-klare transparante TV-PNG's uit data.json in een monitorwand
-(function renderCctvTvWall() {
-  const isPhotoPage =
-    window.location.pathname.toLowerCase().includes("photo") ||
-    Boolean(document.querySelector("#photo-gallery, .photo-gallery, .photos-grid, .cctv-tv-wall"));
-
-  if (!isPhotoPage) return;
-
-  function buildWall(photoPaths) {
-    if (!Array.isArray(photoPaths) || !photoPaths.length) return;
-
-    const host =
-      document.querySelector(".cctv-tv-wall, #photo-gallery, .photo-gallery, .photos-grid") ||
-      document.querySelector("main") ||
-      document.body;
-
-    let wall = host.classList.contains("cctv-tv-wall") ? host : host.querySelector(".cctv-tv-wall");
-    if (!wall) {
-      wall = document.createElement("div");
-      wall.className = "cctv-tv-wall";
-      host.appendChild(wall);
-    }
-
-    wall.innerHTML = "";
-
-    photoPaths.forEach(function (rawPath, idx) {
-      if (!rawPath) return;
-      const raw = rawPath.includes("/") ? rawPath : "beeld/" + rawPath;
-
-      const tile = document.createElement("div");
-      tile.className = "cctv-tv-tile";
-
-      const img = document.createElement("img");
-      img.src = encodeURI(raw);
-      img.alt = "CCTV Monitor " + String(idx + 1).padStart(2, "0");
-      img.loading = "lazy";
-
-      tile.appendChild(img);
-      wall.appendChild(tile);
-    });
-  }
-
-  fetch("data.json", { cache: "no-store" })
-    .then(function (res) {
-      if (!res.ok) throw new Error("Kon data.json niet laden");
-      return res.json();
-    })
-    .then(function (data) {
-      const photos = Array.isArray(data && data.photos) ? data.photos : [];
-      buildWall(photos);
-    })
-    .catch(function (err) {
-      console.error("[CCTV WALL] Fout bij laden van photos uit data.json:", err);
-    });
-})();
-
 // Haal observaties uit data.json op als gedeelde bron voor de pagina's
 (function loadStreetObservationsJson() {
   fetch("data.json")
