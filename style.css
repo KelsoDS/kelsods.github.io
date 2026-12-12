@@ -1199,7 +1199,7 @@ body.bb-surveillance.site-hour-night .night-dimmed {
 }
 
 /* ==========================================================================
-   FOTOPAGINA: MONITORWAND MET TRANSPARANTE TV-PNG'S (GEEN ACHTERGROND)
+   FOTOPAGINA: MONITORWAND (DESKTOP) & 1 BEELD PER KEER (MOBIEL)
    ========================================================================== */
 .cctv-tv-wall {
   display: grid;
@@ -1211,12 +1211,6 @@ body.bb-surveillance.site-hour-night .night-dimmed {
   background: transparent;
 }
 
-@media (max-width: 900px) {
-  .cctv-tv-wall {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 .cctv-tv-tile {
   position: relative;
   display: flex;
@@ -1224,14 +1218,13 @@ body.bb-surveillance.site-hour-night .night-dimmed {
   justify-content: center;
   width: 100%;
   background: transparent;
-  border: 1px solid transparent;
+  border: none;
   overflow: hidden;
-  transition: border-color 0.2s ease, transform 0.2s ease;
 }
 
 .cctv-tv-tile:hover {
-  border-color: rgba(255, 59, 48, 0.55);
-  z-index: 2;
+  border-color: transparent;
+  z-index: auto;
 }
 
 .cctv-tv-tile img {
@@ -1240,4 +1233,39 @@ body.bb-surveillance.site-hour-night .night-dimmed {
   height: auto;
   object-fit: contain;
   background: transparent;
+}
+
+.cctv-mobile-nav {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .cctv-tv-wall {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .cctv-mobile-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 8px 0;
+  }
+
+  .cctv-mobile-btn {
+    background: transparent;
+    color: inherit;
+    border: 1px solid currentColor;
+    padding: 8px 14px;
+    font: inherit;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .cctv-mobile-counter {
+    font: inherit;
+    opacity: 0.85;
+  }
 }
