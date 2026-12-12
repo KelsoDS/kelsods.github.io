@@ -588,7 +588,8 @@ document.addEventListener("DOMContentLoaded", function () {
   }
   });
 
-// Editie 5 (editie05.html): draaien op omlaag/omhoog scrollen, stop bij laatste tekst, langere tekstduur
+// Editie 5 (editie5.html): vaste stage, echte asrotatie op scroll, stop bij laatste tekst, doorlopende 24h-klok & langere teksten
+
 (function initEdition05SurveillanceTimeline() {
   const path = window.location.pathname.toLowerCase();
   const isEdition5Page =
@@ -602,19 +603,38 @@ document.addEventListener("DOMContentLoaded", function () {
 
   const POLE_MODEL_SRC = "beeld/surveillance_camera_cluster.glb";
 
-  function parseHourFromTimeStr(timeStr) {
-    if (!timeStr) return 12;
-    const match = String(timeStr).trim().match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?$/i);
-    if (!match) return 12;
-    let hour = parseInt(match[1], 10);
-    const period = (match[3] || "").toUpperCase();
-    if (period === "PM" && hour < 12) hour += 12;
-    if (period === "AM" && hour === 12) hour = 0;
-    return hour;
+  function parseMinutesFromTimeStr(timeStr) {
+    if (!timeStr) return null;
+    const cleaned = String(timeStr).trim();
+    const amPmMatch = cleaned.match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)$/i);
+    if (amPmMatch) {
+      let h = parseInt(amPmMatch[1], 10);
+      const m = amPmMatch[2] ? parseInt(amPmMatch[2], 10) : 0;
+      const period = amPmMatch[3].toUpperCase();
+      if (period === "PM" && h < 12) h += 12;
+      if (period === "AM" && h === 12) h = 0;
+      return ((h * 60 + m) % 1440 + 1440) % 1440;
+    }
+
+    const h24Match = cleaned.match(/^(\d{1,2})(?::(\d{2}))?$/);
+    if (h24Match) {
+      const h = parseInt(h24Match[1], 10);
+      const m = h24Match[2] ? parseInt(h24Match[2], 10) : 0;
+      if (h >= 0 && h <= 24 && m >= 0 && m < 60) {
+        return ((h * 60 + m) % 1440 + 1440) % 1440;
+      }
+    }
+    return null;
   }
 
-  function applyHourThemeForSlot(timeStr) {
-    const hour = parseHourFromTimeStr(timeStr);
+  function formatMinutesAs24h(totalMinutes) {
+    const wrapped = ((Math.round(totalMinutes) % 1440) + 1440) % 1440;
+    const h = Math.floor(wrapped / 60);
+    const m = wrapped % 60;
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  }
+
+  function applyHourThemeForHour(hour) {
     const root = document.documentElement;
     const body = document.body;
 
@@ -638,12 +658,29 @@ document.addEventListener("DOMContentLoaded", function () {
     document.documentElement.style.overflow = "auto";
     document.body.style.overflow = "auto";
 
-    const host = document.querySelector("main") || document.body;
+    const host = document.querySelector("[data-edition-05]") || document.querySelector("main") || document.body;
     host.innerHTML = "";
 
-    const stepDeg = 68;
-    const maxAngle = Math.max(0, (observations.length - 1) * stepDeg);
-    const scrollDistancePx = Math.max(1600, observations.length * 520);
+    const count = observations.length;
+    const stepDeg = 72; // Ruime draaihoek per observatie zodat teksten langer zichtbaar blijven
+    const maxAngle = Math.max(stepDeg, (count - 1) * stepDeg);
+    const scrollDistancePx = Math.max(1800, count * 620);
+
+    // Bepaal start- en eindtijd in minuten over het etmaal voor de doorlopende 24-uursklok
+    const parsedTimes = observations
+      .map(function (obs) {
+        return parseMinutesFromTimeStr(obs.time);
+      })
+      .filter(function (val) {
+        return val !== null;
+      });
+
+    const startMinutes = parsedTimes.length ? parsedTimes[0] : 0;
+    let endMinutes = parsedTimes.length ? parsedTimes[parsedTimes.length - 1] : 23 * 60 + 59;
+    if (endMinutes <= startMinutes) {
+      endMinutes += 24 * 60; // Loopt door over middernacht indien nodig
+    }
+    const clockSpanMinutes = Math.max(60, endMinutes - startMinutes);
 
     const scrollTrack = document.createElement("div");
     scrollTrack.className = "edition05-scroll-track";
@@ -652,13 +689,15 @@ document.addEventListener("DOMContentLoaded", function () {
     const stage = document.createElement("section");
     stage.className = "edition05-stage";
 
+    // 1. Klok rechtsboven met doorlopende 24-uursweergave
     const clock = document.createElement("div");
     clock.className = "edition05-clock";
     clock.innerHTML = `
-      <span class="clock-time" id="ed05-clock-time">${observations[0].time || "00:00"}</span>
-      <span class="clock-day" id="ed05-clock-day">${observations[0].day || ""}</span>
+      <span class="clock-time" id="ed05-clock-time">${formatMinutesAs24h(startMinutes)}</span>
+      <span class="clock-day" id="ed05-clock-day">${observations[0].day || "24H"}</span>
     `;
 
+    // 2. Centrale 3D-camerapaal die rond zijn eigen verticale as draait
     const poleLayer = document.createElement("div");
     poleLayer.className = "edition05-pole-layer";
 
@@ -670,9 +709,11 @@ document.addEventListener("DOMContentLoaded", function () {
     modelViewer.setAttribute("shadow-intensity", "0.8");
     modelViewer.setAttribute("exposure", "1.05");
     modelViewer.setAttribute("camera-orbit", "0deg 88deg 105%");
+    modelViewer.setAttribute("orientation", "0deg 0deg 0deg");
     modelViewer.setAttribute("field-of-view", "28deg");
     poleLayer.appendChild(modelViewer);
 
+    // 3. Typografie-slots (willekeurig links of rechts, langer actief)
     const slotsLayer = document.createElement("div");
     slotsLayer.className = "edition05-slots-layer";
 
@@ -692,11 +733,12 @@ document.addEventListener("DOMContentLoaded", function () {
       return article;
     });
 
+    // 4. Knoppen onderin
     const controls = document.createElement("div");
     controls.className = "edition05-controls";
     controls.innerHTML = `
       <button type="button" class="edition05-turn-btn" id="ed05-prev-btn">← DRAAI</button>
-      <span id="ed05-slot-counter" style="font-size:0.78rem;letter-spacing:0.08em;">1 / ${observations.length}</span>
+      <span id="ed05-slot-counter" style="font-size:0.78rem;letter-spacing:0.08em;">1 / ${count}</span>
       <button type="button" class="edition05-turn-btn" id="ed05-next-btn">DRAAI →</button>
     `;
 
@@ -714,15 +756,30 @@ document.addEventListener("DOMContentLoaded", function () {
     const nextBtn = document.getElementById("ed05-next-btn");
 
     let activeIndex = -1;
+    let lastClockStr = "";
 
-    function applyStateForAngle(rawAngle) {
-      const clampedAngle = Math.min(maxAngle, Math.max(0, rawAngle));
-      modelViewer.setAttribute("camera-orbit", `${clampedAngle.toFixed(1)}deg 88deg 105%`);
+    function applyProgress(rawProgress) {
+      // Klemt progress tussen 0 en 1 zodat het exact stopt bij de laatste tekst
+      const progress = Math.min(1, Math.max(0, rawProgress));
+      const yawDeg = progress * maxAngle;
 
-      const nextIndex = Math.min(
-        observations.length - 1,
-        Math.max(0, Math.round(clampedAngle / stepDeg))
-      );
+      // Echte rotatie rond de eigen verticale as van het model
+      modelViewer.setAttribute("orientation", `0deg 0deg ${yawDeg.toFixed(1)}deg`);
+
+      // Doorlopende 24-uursklok op basis van scrollvoortgang
+      const currentMinutes = startMinutes + progress * clockSpanMinutes;
+      const formattedTime = formatMinutesAs24h(currentMinutes);
+      const currentHour = Math.floor((((Math.round(currentMinutes) % 1440) + 1440) % 1440) / 60);
+
+      if (formattedTime !== lastClockStr) {
+        lastClockStr = formattedTime;
+        if (clockTimeEl) clockTimeEl.textContent = formattedTime;
+        applyHourThemeForHour(currentHour);
+      }
+
+      // Actieve tekstslot: blijft langer actief doordat de overgang breder verdeeld is
+      const scaledPos = progress * (count - 1);
+      const nextIndex = Math.min(count - 1, Math.max(0, Math.round(scaledPos)));
 
       if (nextIndex !== activeIndex) {
         activeIndex = nextIndex;
@@ -731,23 +788,21 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
         const currentObs = observations[activeIndex];
-        if (clockTimeEl) clockTimeEl.textContent = currentObs.time || "";
-        if (clockDayEl) clockDayEl.textContent = currentObs.day || "";
-        if (counterEl) counterEl.textContent = `${activeIndex + 1} / ${observations.length}`;
-        applyHourThemeForSlot(currentObs.time || "");
+        if (clockDayEl && currentObs.day) clockDayEl.textContent = currentObs.day;
+        if (counterEl) counterEl.textContent = `${activeIndex + 1} / ${count}`;
       }
     }
 
     function syncFromScroll() {
       const rect = scrollTrack.getBoundingClientRect();
       const scrolledInside = Math.max(0, -rect.top);
-      const progress = maxAngle === 0 ? 0 : Math.min(1, scrolledInside / Math.max(1, scrollDistancePx));
-      applyStateForAngle(progress * maxAngle);
+      const progress = scrolledInside / Math.max(1, scrollDistancePx);
+      applyProgress(progress);
     }
 
     function scrollToSlotIndex(targetIdx) {
-      const boundedIdx = Math.min(observations.length - 1, Math.max(0, targetIdx));
-      const ratio = observations.length <= 1 ? 0 : boundedIdx / (observations.length - 1);
+      const boundedIdx = Math.min(count - 1, Math.max(0, targetIdx));
+      const ratio = count <= 1 ? 0 : boundedIdx / (count - 1);
       const trackTopDoc = scrollTrack.getBoundingClientRect().top + window.scrollY;
       window.scrollTo({
         top: trackTopDoc + ratio * scrollDistancePx,
