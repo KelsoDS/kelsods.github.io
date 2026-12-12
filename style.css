@@ -535,7 +535,7 @@ body {
 
 model-viewer.edition05-pole-3d {
   width: min(54vw, 660px);
-  height: 78vh;
+  height: 100vh;
   background-color: transparent;
   --poster-color: transparent;
   pointer-events: none;
