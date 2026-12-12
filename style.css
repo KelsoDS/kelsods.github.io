@@ -541,10 +541,6 @@ model-viewer.edition05-pole-3d {
   }
 }
 
-.edition05-pole-layer.is-dragging {
-  cursor: grabbing;
-}
-
 /* Typografie-slots links of rechts die automatisch verschijnen bij het actieve slot */
 .edition05-slots-layer {
   position: absolute;
