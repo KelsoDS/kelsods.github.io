@@ -599,7 +599,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   if (!isTimetablePage) return;
 
-  const POLE_SRC = "beeld/camerapaal.png";
+  const POLE_SRC = "beeld/surveillance_camera_cluster.png";
 
   function parseHourFromTimeStr(timeStr) {
     if (!timeStr) return 12;
