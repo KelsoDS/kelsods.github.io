@@ -552,14 +552,15 @@ body {
   top: 50%;
   width: min(32vw, 380px);
   opacity: 0;
-  transform: translateY(-35%) scale(0.97);
-  transition: opacity 0.35s ease, transform 0.35s ease;
+  transform: translateY(-42%) scale(0.98);
+  transition: opacity 0.25s ease-in, transform 0.3s ease-in;
   pointer-events: none;
 }
 
 .edition05-slot.is-active {
   opacity: 1;
   transform: translateY(-50%) scale(1);
+  transition: opacity 0.75s ease-out 0.08s, transform 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
 }
 
 .edition05-slot.side-left {
