@@ -588,16 +588,15 @@ document.addEventListener("DOMContentLoaded", function () {
   }
   });
 
-// Timetable / Editie 05: klok rechtsboven, centrale camerapaal op scroll, L/R typografie + kleurverandering
+// Editie 5 (editie5.html): draaien op omlaag/omhoog scrollen, stop bij laatste tekst, langere tekstduur
 (function initEdition05SurveillanceTimeline() {
   const path = window.location.pathname.toLowerCase();
-  const isTimetablePage =
-    path.includes("timetable") ||
-    path.includes("editie") ||
-    path.includes("edition") ||
+  const isEdition5Page =
+    path.includes("editie5") ||
+    path.includes("edition5") ||
     Boolean(document.querySelector("[data-edition-05], .edition05-stage"));
 
-  if (!isTimetablePage) return;
+  if (!isEdition5Page) return;
 
   const POLE_MODEL_SRC = "beeld/surveillance_camera_cluster.glb";
 
@@ -634,13 +633,23 @@ document.addEventListener("DOMContentLoaded", function () {
   function buildEdition05(observations) {
     if (!Array.isArray(observations) || !observations.length) return;
 
+    document.documentElement.style.overflow = "auto";
+    document.body.style.overflow = "auto";
+
     const host = document.querySelector("main") || document.body;
     host.innerHTML = "";
+
+    const stepDeg = 68;
+    const maxAngle = Math.max(0, (observations.length - 1) * stepDeg);
+    const scrollDistancePx = Math.max(1600, observations.length * 520);
+
+    const scrollTrack = document.createElement("div");
+    scrollTrack.className = "edition05-scroll-track";
+    scrollTrack.style.height = `${scrollDistancePx + window.innerHeight}px`;
 
     const stage = document.createElement("section");
     stage.className = "edition05-stage";
 
-    // 1. Klok rechtsboven
     const clock = document.createElement("div");
     clock.className = "edition05-clock";
     clock.innerHTML = `
@@ -648,22 +657,20 @@ document.addEventListener("DOMContentLoaded", function () {
       <span class="clock-day" id="ed05-clock-day">${observations[0].day || ""}</span>
     `;
 
-// 2. Centrale 3D-camerapaal (<model-viewer>)
-const poleLayer = document.createElement("div");
-poleLayer.className = "edition05-pole-layer";
+    const poleLayer = document.createElement("div");
+    poleLayer.className = "edition05-pole-layer";
 
-const modelViewer = document.createElement("model-viewer");
-modelViewer.className = "edition05-pole-3d";
-modelViewer.src = encodeURI(POLE_MODEL_SRC);
-modelViewer.alt = "3D Surveillance Camera Pole";
-modelViewer.setAttribute("interaction-prompt", "none");
-modelViewer.setAttribute("shadow-intensity", "0.8");
-modelViewer.setAttribute("exposure", "1.05");
-modelViewer.setAttribute("camera-orbit", "0deg 88deg 105%");
-modelViewer.setAttribute("field-of-view", "28deg");
-poleLayer.appendChild(modelViewer);
+    const modelViewer = document.createElement("model-viewer");
+    modelViewer.className = "edition05-pole-3d";
+    modelViewer.src = encodeURI(POLE_MODEL_SRC);
+    modelViewer.alt = "3D Surveillance Camera Pole";
+    modelViewer.setAttribute("interaction-prompt", "none");
+    modelViewer.setAttribute("shadow-intensity", "0.8");
+    modelViewer.setAttribute("exposure", "1.05");
+    modelViewer.setAttribute("camera-orbit", "0deg 88deg 105%");
+    modelViewer.setAttribute("field-of-view", "28deg");
+    poleLayer.appendChild(modelViewer);
 
-// 3. Typografie-slots (willekeurig links of rechts)
     const slotsLayer = document.createElement("div");
     slotsLayer.className = "edition05-slots-layer";
 
@@ -683,7 +690,6 @@ poleLayer.appendChild(modelViewer);
       return article;
     });
 
-    // 4. Knoppen om de paal ook met één tik te draaien
     const controls = document.createElement("div");
     controls.className = "edition05-controls";
     controls.innerHTML = `
@@ -696,7 +702,8 @@ poleLayer.appendChild(modelViewer);
     stage.appendChild(poleLayer);
     stage.appendChild(slotsLayer);
     stage.appendChild(controls);
-    host.appendChild(stage);
+    scrollTrack.appendChild(stage);
+    host.appendChild(scrollTrack);
 
     const clockTimeEl = document.getElementById("ed05-clock-time");
     const clockDayEl = document.getElementById("ed05-clock-day");
@@ -704,16 +711,12 @@ poleLayer.appendChild(modelViewer);
     const prevBtn = document.getElementById("ed05-prev-btn");
     const nextBtn = document.getElementById("ed05-next-btn");
 
-    const stepDeg = 40;
-    const totalSpanDeg = Math.max(stepDeg, (observations.length - 1) * stepDeg);
-    let poleAngle = 0;
     let activeIndex = -1;
 
-    function syncVisuals() {
-      // Draait het 3D-model rond zijn verticale as op basis van de draaihoek
-      modelViewer.setAttribute("camera-orbit", `${poleAngle.toFixed(1)}deg 88deg 105%`);
+    function applyStateForAngle(rawAngle) {
+      const clampedAngle = Math.min(maxAngle, Math.max(0, rawAngle));
+      modelViewer.setAttribute("camera-orbit", `${clampedAngle.toFixed(1)}deg 88deg 105%`);
 
-      const clampedAngle = Math.min(totalSpanDeg, Math.max(0, poleAngle));
       const nextIndex = Math.min(
         observations.length - 1,
         Math.max(0, Math.round(clampedAngle / stepDeg))
@@ -733,71 +736,54 @@ poleLayer.appendChild(modelViewer);
       }
     }
 
-    function turnPoleBy(deltaDeg) {
-      poleAngle += deltaDeg;
-      syncVisuals();
+    function syncFromScroll() {
+      const rect = scrollTrack.getBoundingClientRect();
+      const scrolledInside = Math.max(0, -rect.top);
+      const progress = maxAngle === 0 ? 0 : Math.min(1, scrolledInside / Math.max(1, scrollDistancePx));
+      applyStateForAngle(progress * maxAngle);
     }
 
-    // Wiel / trackpad draait de paal i.p.v. de pagina te scrollen
-    stage.addEventListener(
-      "wheel",
-      function (e) {
-        e.preventDefault();
-        const delta = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-        turnPoleBy(delta * 0.08);
-      },
-      { passive: false }
-    );
+    function scrollToSlotIndex(targetIdx) {
+      const boundedIdx = Math.min(observations.length - 1, Math.max(0, targetIdx));
+      const ratio = observations.length <= 1 ? 0 : boundedIdx / (observations.length - 1);
+      const trackTopDoc = scrollTrack.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({
+        top: trackTopDoc + ratio * scrollDistancePx,
+        behavior: "smooth"
+      });
+    }
 
-    // Slepen met muis of vinger draait de paal
-    let isDragging = false;
-    let lastX = 0;
-
-    stage.addEventListener("pointerdown", function (e) {
-      isDragging = true;
-      lastX = e.clientX;
-      poleLayer.classList.add("is-dragging");
+    window.addEventListener("scroll", syncFromScroll, { passive: true });
+    window.addEventListener("resize", function () {
+      scrollTrack.style.height = `${scrollDistancePx + window.innerHeight}px`;
+      syncFromScroll();
     });
 
-    window.addEventListener("pointermove", function (e) {
-      if (!isDragging) return;
-      const dx = e.clientX - lastX;
-      lastX = e.clientX;
-      turnPoleBy(dx * 0.45);
-    });
-
-    window.addEventListener("pointerup", function () {
-      if (!isDragging) return;
-      isDragging = false;
-      poleLayer.classList.remove("is-dragging");
-    });
-
-    // Pijltjestoetsen links/rechts
     window.addEventListener("keydown", function (e) {
-      if (e.key === "ArrowRight") {
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") {
         e.preventDefault();
-        turnPoleBy(stepDeg);
-      } else if (e.key === "ArrowLeft") {
+        scrollToSlotIndex((activeIndex < 0 ? 0 : activeIndex) + 1);
+      } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
         e.preventDefault();
-        turnPoleBy(-stepDeg);
+        scrollToSlotIndex((activeIndex < 0 ? 0 : activeIndex) - 1);
       }
     });
 
     if (prevBtn) {
       prevBtn.addEventListener("click", function () {
-        turnPoleBy(-stepDeg);
+        scrollToSlotIndex((activeIndex < 0 ? 0 : activeIndex) - 1);
       });
     }
 
     if (nextBtn) {
       nextBtn.addEventListener("click", function () {
-        turnPoleBy(stepDeg);
+        scrollToSlotIndex((activeIndex < 0 ? 0 : activeIndex) + 1);
       });
     }
 
-    syncVisuals();
+    syncFromScroll();
   }
-  
+
   fetch("data.json", { cache: "no-store" })
     .then(function (res) {
       if (!res.ok) throw new Error("Kon data.json niet laden");
