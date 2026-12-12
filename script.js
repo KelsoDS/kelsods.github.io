@@ -588,8 +588,7 @@ document.addEventListener("DOMContentLoaded", function () {
   }
   });
 
-// Editie 5 (editie5.html): vaste stage, echte asrotatie op scroll, stop bij laatste tekst, doorlopende 24h-klok & langere teksten
-
+// Editie 5 (editie05.html): vaste pagina (geen pagina-scroll), scrollen draait de 3D-paal rond zijn as, stop bij laatste tekst
 (function initEdition05SurveillanceTimeline() {
   const path = window.location.pathname.toLowerCase();
   const isEdition5Page =
@@ -655,18 +654,20 @@ document.addEventListener("DOMContentLoaded", function () {
   function buildEdition05(observations) {
     if (!Array.isArray(observations) || !observations.length) return;
 
-    document.documentElement.style.overflow = "auto";
-    document.body.style.overflow = "auto";
+    // Vergrendel de pagina zodat de pagina zelf niet naar beneden scrollt
+    window.scrollTo(0, 0);
+    document.documentElement.style.overflow = "hidden";
+    document.documentElement.style.height = "100vh";
+    document.body.style.overflow = "hidden";
+    document.body.style.height = "100vh";
 
     const host = document.querySelector("[data-edition-05]") || document.querySelector("main") || document.body;
     host.innerHTML = "";
 
     const count = observations.length;
-    const stepDeg = 72; // Ruime draaihoek per observatie zodat teksten langer zichtbaar blijven
-    const maxAngle = Math.max(stepDeg, (count - 1) * stepDeg);
-    const scrollDistancePx = Math.max(1800, count * 620);
+    const maxSpinDeg = Math.max(120, (count - 1) * 75);
+    const totalScrollUnits = Math.max(1800, count * 650);
 
-    // Bepaal start- en eindtijd in minuten over het etmaal voor de doorlopende 24-uursklok
     const parsedTimes = observations
       .map(function (obs) {
         return parseMinutesFromTimeStr(obs.time);
@@ -678,16 +679,17 @@ document.addEventListener("DOMContentLoaded", function () {
     const startMinutes = parsedTimes.length ? parsedTimes[0] : 0;
     let endMinutes = parsedTimes.length ? parsedTimes[parsedTimes.length - 1] : 23 * 60 + 59;
     if (endMinutes <= startMinutes) {
-      endMinutes += 24 * 60; // Loopt door over middernacht indien nodig
+      endMinutes += 24 * 60;
     }
     const clockSpanMinutes = Math.max(60, endMinutes - startMinutes);
 
-    const scrollTrack = document.createElement("div");
-    scrollTrack.className = "edition05-scroll-track";
-    scrollTrack.style.height = `${scrollDistancePx + window.innerHeight}px`;
-
     const stage = document.createElement("section");
     stage.className = "edition05-stage";
+    stage.style.position = "fixed";
+    stage.style.inset = "0";
+    stage.style.width = "100vw";
+    stage.style.height = "100vh";
+    stage.style.overflow = "hidden";
 
     // 1. Klok rechtsboven met doorlopende 24-uursweergave
     const clock = document.createElement("div");
@@ -713,7 +715,7 @@ document.addEventListener("DOMContentLoaded", function () {
     modelViewer.setAttribute("field-of-view", "28deg");
     poleLayer.appendChild(modelViewer);
 
-    // 3. Typografie-slots (willekeurig links of rechts, langer actief)
+    // 3. Typografie-slots (willekeurig links of rechts)
     const slotsLayer = document.createElement("div");
     slotsLayer.className = "edition05-slots-layer";
 
@@ -746,8 +748,7 @@ document.addEventListener("DOMContentLoaded", function () {
     stage.appendChild(poleLayer);
     stage.appendChild(slotsLayer);
     stage.appendChild(controls);
-    scrollTrack.appendChild(stage);
-    host.appendChild(scrollTrack);
+    host.appendChild(stage);
 
     const clockTimeEl = document.getElementById("ed05-clock-time");
     const clockDayEl = document.getElementById("ed05-clock-day");
@@ -755,18 +756,20 @@ document.addEventListener("DOMContentLoaded", function () {
     const prevBtn = document.getElementById("ed05-prev-btn");
     const nextBtn = document.getElementById("ed05-next-btn");
 
+    let scrollUnits = 0;
     let activeIndex = -1;
     let lastClockStr = "";
 
-    function applyProgress(rawProgress) {
-      // Klemt progress tussen 0 en 1 zodat het exact stopt bij de laatste tekst
-      const progress = Math.min(1, Math.max(0, rawProgress));
-      const yawDeg = progress * maxAngle;
+    function renderFromUnits() {
+      // Klemt tussen 0 en totalScrollUnits zodat het exact stopt bij de laatste tekst
+      scrollUnits = Math.min(totalScrollUnits, Math.max(0, scrollUnits));
+      const progress = scrollUnits / totalScrollUnits;
+      const yawDeg = progress * maxSpinDeg;
 
-      // Echte rotatie rond de eigen verticale as van het model
+      // Draait het model rond zijn eigen verticale as
       modelViewer.setAttribute("orientation", `0deg 0deg ${yawDeg.toFixed(1)}deg`);
 
-      // Doorlopende 24-uursklok op basis van scrollvoortgang
+      // Doorlopende 24-uursklok
       const currentMinutes = startMinutes + progress * clockSpanMinutes;
       const formattedTime = formatMinutesAs24h(currentMinutes);
       const currentHour = Math.floor((((Math.round(currentMinutes) % 1440) + 1440) % 1440) / 60);
@@ -777,9 +780,11 @@ document.addEventListener("DOMContentLoaded", function () {
         applyHourThemeForHour(currentHour);
       }
 
-      // Actieve tekstslot: blijft langer actief doordat de overgang breder verdeeld is
-      const scaledPos = progress * (count - 1);
-      const nextIndex = Math.min(count - 1, Math.max(0, Math.round(scaledPos)));
+      // Actieve tekstslot: blijft langer zichtbaar per stap
+      const nextIndex = Math.min(
+        count - 1,
+        Math.max(0, Math.round(progress * (count - 1)))
+      );
 
       if (nextIndex !== activeIndex) {
         activeIndex = nextIndex;
@@ -793,52 +798,80 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     }
 
-    function syncFromScroll() {
-      const rect = scrollTrack.getBoundingClientRect();
-      const scrolledInside = Math.max(0, -rect.top);
-      const progress = scrolledInside / Math.max(1, scrollDistancePx);
-      applyProgress(progress);
+    function stepByUnits(delta) {
+      scrollUnits += delta;
+      renderFromUnits();
     }
 
-    function scrollToSlotIndex(targetIdx) {
+    // Scrollen met muiswiel / trackpad draait de paal in plaats van de pagina te verschuiven
+    window.addEventListener(
+      "wheel",
+      function (e) {
+        e.preventDefault();
+        window.scrollTo(0, 0);
+        const delta = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+        stepByUnits(delta);
+      },
+      { passive: false }
+    );
+
+    // Touch / vegen op mobiel of trackpad
+    let touchStartY = null;
+    window.addEventListener(
+      "touchstart",
+      function (e) {
+        if (e.touches && e.touches.length) {
+          touchStartY = e.touches[0].clientY;
+        }
+      },
+      { passive: true }
+    );
+
+    window.addEventListener(
+      "touchmove",
+      function (e) {
+        if (touchStartY === null || !e.touches || !e.touches.length) return;
+        e.preventDefault();
+        window.scrollTo(0, 0);
+        const currentY = e.touches[0].clientY;
+        const deltaY = touchStartY - currentY;
+        touchStartY = currentY;
+        stepByUnits(deltaY * 1.4);
+      },
+      { passive: false }
+    );
+
+    // Pijltjestoetsen en knoppen
+    function jumpToSlot(targetIdx) {
       const boundedIdx = Math.min(count - 1, Math.max(0, targetIdx));
       const ratio = count <= 1 ? 0 : boundedIdx / (count - 1);
-      const trackTopDoc = scrollTrack.getBoundingClientRect().top + window.scrollY;
-      window.scrollTo({
-        top: trackTopDoc + ratio * scrollDistancePx,
-        behavior: "smooth"
-      });
+      scrollUnits = ratio * totalScrollUnits;
+      renderFromUnits();
     }
-
-    window.addEventListener("scroll", syncFromScroll, { passive: true });
-    window.addEventListener("resize", function () {
-      scrollTrack.style.height = `${scrollDistancePx + window.innerHeight}px`;
-      syncFromScroll();
-    });
 
     window.addEventListener("keydown", function (e) {
       if (e.key === "ArrowRight" || e.key === "ArrowDown") {
         e.preventDefault();
-        scrollToSlotIndex((activeIndex < 0 ? 0 : activeIndex) + 1);
+        jumpToSlot((activeIndex < 0 ? 0 : activeIndex) + 1);
       } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
         e.preventDefault();
-        scrollToSlotIndex((activeIndex < 0 ? 0 : activeIndex) - 1);
+        jumpToSlot((activeIndex < 0 ? 0 : activeIndex) - 1);
       }
     });
 
     if (prevBtn) {
       prevBtn.addEventListener("click", function () {
-        scrollToSlotIndex((activeIndex < 0 ? 0 : activeIndex) - 1);
+        jumpToSlot((activeIndex < 0 ? 0 : activeIndex) - 1);
       });
     }
 
     if (nextBtn) {
       nextBtn.addEventListener("click", function () {
-        scrollToSlotIndex((activeIndex < 0 ? 0 : activeIndex) + 1);
+        jumpToSlot((activeIndex < 0 ? 0 : activeIndex) + 1);
       });
     }
 
-    syncFromScroll();
+    renderFromUnits();
   }
 
   fetch("data.json", { cache: "no-store" })
