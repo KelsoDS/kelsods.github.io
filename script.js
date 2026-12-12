@@ -598,7 +598,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   if (!isEdition5Page) return;
 
-  const POLE_MODEL_SRC = "beeld/surveillance_camera_cluster.glb";
+  const POLE_SRC = "beeld/surveillance_camera_cluster.png";
 
   function parseHourFromTimeStr(timeStr) {
     if (!timeStr) return 12;
@@ -651,20 +651,14 @@ document.addEventListener("DOMContentLoaded", function () {
       <span class="clock-day" id="ed05-clock-day">${observations[0].day || ""}</span>
     `;
 
-   // 2. Centrale 3D-camerapaal (<model-viewer>)
+    // 2. Centrale camerapaal
     const poleLayer = document.createElement("div");
     poleLayer.className = "edition05-pole-layer";
-
-    const modelViewer = document.createElement("model-viewer");
-    modelViewer.className = "edition05-pole-3d";
-    modelViewer.src = encodeURI(POLE_MODEL_SRC);
-    modelViewer.alt = "3D Surveillance Camera Pole";
-    modelViewer.setAttribute("interaction-prompt", "none");
-    modelViewer.setAttribute("shadow-intensity", "0.8");
-    modelViewer.setAttribute("exposure", "1.05");
-    modelViewer.setAttribute("camera-orbit", "0deg 88deg 105%");
-    modelViewer.setAttribute("field-of-view", "28deg");
-    poleLayer.appendChild(modelViewer);
+    const poleImg = document.createElement("img");
+    poleImg.className = "edition05-pole";
+    poleImg.src = encodeURI(POLE_SRC);
+    poleImg.alt = "Surveillance Camera Pole";
+    poleLayer.appendChild(poleImg);
 
     // 3. Typografie-slots (willekeurig links of rechts)
     const slotsLayer = document.createElement("div");
@@ -707,34 +701,24 @@ document.addEventListener("DOMContentLoaded", function () {
     const prevBtn = document.getElementById("ed05-prev-btn");
     const nextBtn = document.getElementById("ed05-next-btn");
 
-const stepDeg = 40;
+    // Elke stap van 32 graden draaien hoort bij het volgende tijdsslot
+    const stepDeg = 32;
     const totalSpanDeg = Math.max(stepDeg, (observations.length - 1) * stepDeg);
     let poleAngle = 0;
     let activeIndex = -1;
 
     function syncVisuals() {
-      // Draait het 3D-model echt 360°+ rond zijn verticale as
-      modelViewer.setAttribute("camera-orbit", `${poleAngle.toFixed(1)}deg 88deg 105%`);
+      // Visuele 3D-kanteling rond de Y-as blijft binnen een realistisch bereik zodat de 2D-PNG niet plat wordt
+      const visualAngle = Math.sin((poleAngle * Math.PI) / 180) * 38;
+      const lightShift = 1 + Math.sin((poleAngle * Math.PI) / 180) * 0.12;
+      poleImg.style.transform = `rotateY(${visualAngle.toFixed(2)}deg)`;
+      poleImg.style.filter = `brightness(${lightShift.toFixed(2)})`;
 
       const clampedAngle = Math.min(totalSpanDeg, Math.max(0, poleAngle));
       const nextIndex = Math.min(
         observations.length - 1,
         Math.max(0, Math.round(clampedAngle / stepDeg))
       );
-
-      if (nextIndex !== activeIndex) {
-        activeIndex = nextIndex;
-        slotEls.forEach(function (el, i) {
-          el.classList.toggle("is-active", i === activeIndex);
-        });
-
-        const currentObs = observations[activeIndex];
-        if (clockTimeEl) clockTimeEl.textContent = currentObs.time || "";
-        if (clockDayEl) clockDayEl.textContent = currentObs.day || "";
-        if (counterEl) counterEl.textContent = `${activeIndex + 1} / ${observations.length}`;
-        applyHourThemeForSlot(currentObs.time || "");
-      }
-    }
 
       if (nextIndex !== activeIndex) {
         activeIndex = nextIndex;
