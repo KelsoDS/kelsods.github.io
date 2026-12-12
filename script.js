@@ -588,16 +588,15 @@ document.addEventListener("DOMContentLoaded", function () {
   }
   });
 
-// Timetable / Editie 05: klok rechtsboven, centrale camerapaal op scroll, L/R typografie + kleurverandering
+// Editie 5 (editie5.html): vaste pagina, draaiende camerapaal, automatische tekst links/rechts + klok rechtsboven
 (function initEdition05SurveillanceTimeline() {
   const path = window.location.pathname.toLowerCase();
-  const isTimetablePage =
-    path.includes("timetable") ||
-    path.includes("editie") ||
-    path.includes("edition") ||
+  const isEdition5Page =
+    path.includes("editie5") ||
+    path.includes("edition5") ||
     Boolean(document.querySelector("[data-edition-05], .edition05-stage"));
 
-  if (!isTimetablePage) return;
+  if (!isEdition5Page) return;
 
   const POLE_SRC = "beeld/surveillance_camera_cluster.png";
 
@@ -634,6 +633,10 @@ document.addEventListener("DOMContentLoaded", function () {
   function buildEdition05(observations) {
     if (!Array.isArray(observations) || !observations.length) return;
 
+    // Houd de pagina zelf vast zonder verticale scrollbalk
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+
     const host = document.querySelector("main") || document.body;
     host.innerHTML = "";
 
@@ -657,9 +660,9 @@ document.addEventListener("DOMContentLoaded", function () {
     poleImg.alt = "Surveillance Camera Pole";
     poleLayer.appendChild(poleImg);
 
-    // 3. Tijdssloten links en rechts
-    const timeline = document.createElement("div");
-    timeline.className = "edition05-timeline";
+    // 3. Typografie-slots (willekeurig links of rechts)
+    const slotsLayer = document.createElement("div");
+    slotsLayer.className = "edition05-slots-layer";
 
     const slotEls = observations.map(function (obs, idx) {
       const side = Math.random() < 0.5 ? "side-left" : "side-right";
@@ -673,60 +676,127 @@ document.addEventListener("DOMContentLoaded", function () {
         <h2 class="edition05-slot-text">${obs.text || ""}</h2>
       `;
 
-      timeline.appendChild(article);
+      slotsLayer.appendChild(article);
       return article;
     });
 
+    // 4. Knoppen om de paal ook met één tik te draaien
+    const controls = document.createElement("div");
+    controls.className = "edition05-controls";
+    controls.innerHTML = `
+      <button type="button" class="edition05-turn-btn" id="ed05-prev-btn">← DRAAI</button>
+      <span id="ed05-slot-counter" style="font-size:0.78rem;letter-spacing:0.08em;">1 / ${observations.length}</span>
+      <button type="button" class="edition05-turn-btn" id="ed05-next-btn">DRAAI →</button>
+    `;
+
     stage.appendChild(clock);
     stage.appendChild(poleLayer);
-    stage.appendChild(timeline);
+    stage.appendChild(slotsLayer);
+    stage.appendChild(controls);
     host.appendChild(stage);
 
     const clockTimeEl = document.getElementById("ed05-clock-time");
     const clockDayEl = document.getElementById("ed05-clock-day");
+    const counterEl = document.getElementById("ed05-slot-counter");
+    const prevBtn = document.getElementById("ed05-prev-btn");
+    const nextBtn = document.getElementById("ed05-next-btn");
 
-    function updateOnScroll() {
-      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      const progress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+    // Elke stap van 32 graden draaien hoort bij het volgende tijdsslot
+    const stepDeg = 32;
+    const totalSpanDeg = Math.max(stepDeg, (observations.length - 1) * stepDeg);
+    let poleAngle = 0;
+    let activeIndex = -1;
 
-      // Camerapaal draait rond zijn verticale Y-as mee met scroll
-      // Oscilleert realistisch tussen -34deg en +34deg zodat de 2D-paal nooit plat wordt
-      const angleY = Math.sin(progress * Math.PI * 4) * 34;
-      const lightShift = 1 + Math.sin(progress * Math.PI * 4) * 0.1;
-      poleImg.style.transform = `rotateY(${angleY.toFixed(2)}deg)`;
+    function syncVisuals() {
+      // Visuele 3D-kanteling rond de Y-as blijft binnen een realistisch bereik zodat de 2D-PNG niet plat wordt
+      const visualAngle = Math.sin((poleAngle * Math.PI) / 180) * 38;
+      const lightShift = 1 + Math.sin((poleAngle * Math.PI) / 180) * 0.12;
+      poleImg.style.transform = `rotateY(${visualAngle.toFixed(2)}deg)`;
       poleImg.style.filter = `brightness(${lightShift.toFixed(2)})`;
 
-      // Bepaal welk tijdsslot het dichtst bij het midden van het scherm staat
-      const viewportMid = window.innerHeight * 0.5;
-      let activeSlot = slotEls[0];
-      let bestDist = Infinity;
+      const clampedAngle = Math.min(totalSpanDeg, Math.max(0, poleAngle));
+      const nextIndex = Math.min(
+        observations.length - 1,
+        Math.max(0, Math.round(clampedAngle / stepDeg))
+      );
 
-      slotEls.forEach(function (el) {
-        const rect = el.getBoundingClientRect();
-        const elMid = rect.top + rect.height / 2;
-        const dist = Math.abs(elMid - viewportMid);
-        if (dist < bestDist) {
-          bestDist = dist;
-          activeSlot = el;
-        }
-      });
+      if (nextIndex !== activeIndex) {
+        activeIndex = nextIndex;
+        slotEls.forEach(function (el, i) {
+          el.classList.toggle("is-active", i === activeIndex);
+        });
 
-      slotEls.forEach(function (el) {
-        el.classList.toggle("is-active", el === activeSlot);
-      });
-
-      if (activeSlot) {
-        const t = activeSlot.dataset.time || "";
-        const d = activeSlot.dataset.day || "";
-        if (clockTimeEl) clockTimeEl.textContent = t;
-        if (clockDayEl) clockDayEl.textContent = d;
-        applyHourThemeForSlot(t);
+        const currentObs = observations[activeIndex];
+        if (clockTimeEl) clockTimeEl.textContent = currentObs.time || "";
+        if (clockDayEl) clockDayEl.textContent = currentObs.day || "";
+        if (counterEl) counterEl.textContent = `${activeIndex + 1} / ${observations.length}`;
+        applyHourThemeForSlot(currentObs.time || "");
       }
     }
 
-    window.addEventListener("scroll", updateOnScroll, { passive: true });
-    window.addEventListener("resize", updateOnScroll);
-    updateOnScroll();
+    function turnPoleBy(deltaDeg) {
+      poleAngle += deltaDeg;
+      syncVisuals();
+    }
+
+    // Wiel / trackpad draait de paal i.p.v. de pagina te scrollen
+    stage.addEventListener(
+      "wheel",
+      function (e) {
+        e.preventDefault();
+        const delta = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+        turnPoleBy(delta * 0.08);
+      },
+      { passive: false }
+    );
+
+    // Slepen met muis of vinger draait de paal
+    let isDragging = false;
+    let lastX = 0;
+
+    stage.addEventListener("pointerdown", function (e) {
+      isDragging = true;
+      lastX = e.clientX;
+      poleLayer.classList.add("is-dragging");
+    });
+
+    window.addEventListener("pointermove", function (e) {
+      if (!isDragging) return;
+      const dx = e.clientX - lastX;
+      lastX = e.clientX;
+      turnPoleBy(dx * 0.45);
+    });
+
+    window.addEventListener("pointerup", function () {
+      if (!isDragging) return;
+      isDragging = false;
+      poleLayer.classList.remove("is-dragging");
+    });
+
+    // Pijltjestoetsen links/rechts
+    window.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        turnPoleBy(stepDeg);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        turnPoleBy(-stepDeg);
+      }
+    });
+
+    if (prevBtn) {
+      prevBtn.addEventListener("click", function () {
+        turnPoleBy(-stepDeg);
+      });
+    }
+
+    if (nextBtn) {
+      nextBtn.addEventListener("click", function () {
+        turnPoleBy(stepDeg);
+      });
+    }
+
+    syncVisuals();
   }
 
   fetch("data.json", { cache: "no-store" })
