@@ -494,8 +494,8 @@ body {
 /* Klok rechtsboven, net boven de camerapaal */
 .edition05-clock {
   position: fixed;
-  top: 18px;
-  right: 28px;
+  top: 100px;
+  right: 810px;
   z-index: 40;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.08em;
