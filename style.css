@@ -629,11 +629,14 @@ body {
   .edition05-slot {
     top: 32%;
     width: 82vw;
+    transform: translateY(-42%) scale(0.98);
   }
 
   .edition05-slot.is-active {
+    opacity: 1;
     transform: translateY(-50%) scale(1);
   }
+}
 
   .edition05-slot.side-left,
   .edition05-slot.side-right {
