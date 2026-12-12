@@ -489,7 +489,7 @@ body {
   max-height: 100vh;
   overflow: hidden;
   user-select: none;
-  color: #f5f5f5;
+  color: #8effbe;
 }
 
 /* Klok rechtsboven, net boven de camerapaal */
@@ -503,7 +503,7 @@ body {
   text-transform: uppercase;
   pointer-events: none;
   text-align: center;
-  color: #f5f5f5;
+  color: #8effbe;
 }
 
 .edition05-clock .clock-time {
@@ -511,7 +511,7 @@ body {
   font-size: clamp(1.2rem, 2.2vw, 1.9rem);
   font-weight: 700;
   line-height: 1.05;
-  color: #f5f5f5;
+  color: #8effbe;
 }
 
 .edition05-clock .clock-day {
@@ -519,7 +519,7 @@ body {
   font-size: 0.76rem;
   opacity: 0.75;
   margin-top: 2px;
-  color: #f5f5f5;
+  color: #8effbe;
 }
 
 /* Centrale 3D-camerapaal (blijft net onder de klok rechtsboven) */
