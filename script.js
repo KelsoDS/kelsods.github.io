@@ -587,7 +587,6 @@ document.addEventListener("DOMContentLoaded", function () {
     loadSharedOrInitialObservations();
   }
   });
-})();
 
 // Editie 5 (editie5.html): draaien op omlaag/omhoog scrollen, stop bij laatste tekst, langere tekstduur
 (function initEdition05SurveillanceTimeline() {
