@@ -530,7 +530,7 @@ body {
   align-items: flex-end;
   justify-content: center;
   z-index: 10;
-  padding-top: 12vh;    /* Maakt meer ruimte boven de paal, net onder de klok */
+  padding-top: 8vh;    /* Maakt meer ruimte boven de paal, net onder de klok */
   padding-bottom: 0;     /* Schuift de onderkant van de paal omlaag */
 }
 
