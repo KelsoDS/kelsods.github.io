@@ -648,14 +648,20 @@ document.addEventListener("DOMContentLoaded", function () {
       <span class="clock-day" id="ed05-clock-day">${observations[0].day || ""}</span>
     `;
 
-    // 2. Centrale camerapaal
-    const poleLayer = document.createElement("div");
-    poleLayer.className = "edition05-pole-layer";
-    const poleImg = document.createElement("img");
-    poleImg.className = "edition05-pole";
-    poleImg.src = encodeURI(POLE_SRC);
-    poleImg.alt = "Surveillance Camera Pole";
-    poleLayer.appendChild(poleImg);
+// 2. Centrale 3D-camerapaal (<model-viewer>)
+const poleLayer = document.createElement("div");
+poleLayer.className = "edition05-pole-layer";
+
+const modelViewer = document.createElement("model-viewer");
+modelViewer.className = "edition05-pole-3d";
+modelViewer.src = encodeURI(POLE_MODEL_SRC);
+modelViewer.alt = "3D Surveillance Camera Pole";
+modelViewer.setAttribute("interaction-prompt", "none");
+modelViewer.setAttribute("shadow-intensity", "0.8");
+modelViewer.setAttribute("exposure", "1.05");
+modelViewer.setAttribute("camera-orbit", "0deg 88deg 105%");
+modelViewer.setAttribute("field-of-view", "28deg");
+poleLayer.appendChild(modelViewer);
 
     // 3. Tijdssloten links en rechts
     const timeline = document.createElement("div");
