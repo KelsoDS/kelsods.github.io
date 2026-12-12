@@ -511,15 +511,14 @@ body {
   opacity: 0.75;
 }
 
-/* Centrale camerapaal die rond zijn as draait */
+/* Centrale 3D-camerapaal */
 .edition05-pole-layer {
   position: absolute;
   inset: 0;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
   z-index: 10;
-  perspective: 1100px;
   cursor: grab;
 }
 
@@ -527,15 +526,23 @@ body {
   cursor: grabbing;
 }
 
-.edition05-pole {
-  height: 90vh;
-  width: auto;
-  max-width: 44vw;
-  object-fit: contain;
-  transform-origin: 50% 50%;
-  transform-style: preserve-3d;
-  will-change: transform, filter;
+model-viewer.edition05-pole-3d {
+  width: min(56vw, 680px);
+  height: 92vh;
+  background-color: transparent;
+  --poster-color: transparent;
   pointer-events: none;
+}
+
+@media (max-width: 768px) {
+  model-viewer.edition05-pole-3d {
+    width: 86vw;
+    height: 76vh;
+  }
+}
+
+.edition05-pole-layer.is-dragging {
+  cursor: grabbing;
 }
 
 /* Typografie-slots links of rechts die automatisch verschijnen bij het actieve slot */
