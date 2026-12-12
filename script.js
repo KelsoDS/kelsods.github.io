@@ -1619,74 +1619,61 @@ function parseObservationHour(timeStr, fallbackIndex) {
   window.setInterval(applyHourlyBehavior, 30000);
 })();
 
-(function initTvFramesSafe() {
-  const TV_SRC = "beeld/tv.png";
-  
-const preloadTv = new Image();
-preloadTv.src = TV_SRC;
-  
-  function applyTvToImages() {
-    const imgs = Array.from(document.querySelectorAll("img")).filter(function (img) {
-      if (!(img instanceof HTMLImageElement)) return false;
-      if (img.closest(".flashlight-back-link")) return false;
-      if (img.closest(".tv-unit")) return false;
-      if (img.classList.contains("tv-frame-overlay")) return false;
+// Fotopagina: laad alle kant-en-klare transparante TV-PNG's uit data.json in een monitorwand
+(function renderCctvTvWall() {
+  const isPhotoPage =
+    window.location.pathname.toLowerCase().includes("photo") ||
+    Boolean(document.querySelector("#photo-gallery, .photo-gallery, .photos-grid, .cctv-tv-wall"));
 
-      const src = (img.getAttribute("src") || "").toLowerCase();
-      if (src.includes("tv.png") || src.includes("tv.jpg")) return false;
-      return true;
-    });
+  if (!isPhotoPage) return;
 
-    if (!imgs.length) return;
+  function buildWall(photoPaths) {
+    if (!Array.isArray(photoPaths) || !photoPaths.length) return;
 
-    imgs.forEach(function (img) {
-      const tvUnit = document.createElement("div");
-      tvUnit.className = "tv-unit";
+    const host =
+      document.querySelector(".cctv-tv-wall, #photo-gallery, .photo-gallery, .photos-grid") ||
+      document.querySelector("main") ||
+      document.body;
 
-      const frameImg = document.createElement("img");
-      frameImg.src = TV_SRC;
-      frameImg.alt = "";
-      frameImg.className = "tv-frame-overlay";
-      frameImg.setAttribute("aria-hidden", "true");
-
-      const screenSlot = document.createElement("div");
-      screenSlot.className = "tv-screen-slot";
-
-      // Vervang de foto op zijn exacte plek zodat je originele grid/rijen intact blijven
-      img.replaceWith(tvUnit);
-      screenSlot.appendChild(img);
-      tvUnit.appendChild(frameImg);
-      tvUnit.appendChild(screenSlot);
-    });
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", applyTvToImages);
-  } else {
-    applyTvToImages();
-  }
-
-  window.addEventListener("load", applyTvToImages);
-
-  const obs = new MutationObserver(function () {
-    applyTvToImages();
-  });
-  obs.observe(document.documentElement, { childList: true, subtree: true });
-})();
-
-fetch("data.json")
-  .then(function (response) {
-    if (!response.ok) {
-      throw new Error("Kon data.json niet laden: " + response.status);
+    let wall = host.classList.contains("cctv-tv-wall") ? host : host.querySelector(".cctv-tv-wall");
+    if (!wall) {
+      wall = document.createElement("div");
+      wall.className = "cctv-tv-wall";
+      host.appendChild(wall);
     }
-    return response.json();
-  })
-  .then(function (data) {
-    console.log("data.json geladen:", data);
-  })
-  .catch(function (error) {
-    console.error("Fout bij laden van data.json:", error);
-  });
+
+    wall.innerHTML = "";
+
+    photoPaths.forEach(function (rawPath, idx) {
+      if (!rawPath) return;
+      const src = rawPath.includes("/") ? rawPath : "beeld/" + rawPath;
+
+      const tile = document.createElement("div");
+      tile.className = "cctv-tv-tile";
+
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = "CCTV Monitor " + String(idx + 1).padStart(2, "0");
+      img.loading = "lazy";
+
+      tile.appendChild(img);
+      wall.appendChild(tile);
+    });
+  }
+
+  fetch("data.json", { cache: "no-store" })
+    .then(function (res) {
+      if (!res.ok) throw new Error("Kon data.json niet laden");
+      return res.json();
+    })
+    .then(function (data) {
+      const photos = Array.isArray(data && data.photos) ? data.photos : [];
+      buildWall(photos);
+    })
+    .catch(function (err) {
+      console.error("[CCTV WALL] Fout bij laden van photos uit data.json:", err);
+    });
+})();
 
 // Haal observaties uit data.json op als gedeelde bron voor de pagina's
 (function loadStreetObservationsJson() {
