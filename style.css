@@ -1241,31 +1241,28 @@ body.bb-surveillance.site-hour-night .night-dimmed {
 
 @media (max-width: 768px) {
   .cctv-tv-wall {
-    grid-template-columns: minmax(0, 1fr);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    width: 100%;
     gap: 0;
   }
 
-  .cctv-mobile-nav {
+  .cctv-tv-tile {
+    width: 100%;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-top: 12px;
-    padding: 8px 0;
+    justify-content: center;
+    margin: auto;
   }
 
-  .cctv-mobile-btn {
-    background: transparent;
-    color: inherit;
-    border: 1px solid currentColor;
-    padding: 8px 14px;
-    font: inherit;
-    text-transform: uppercase;
-    cursor: pointer;
-  }
-
-  .cctv-mobile-counter {
-    font: inherit;
-    opacity: 0.85;
+  .cctv-tv-tile img {
+    max-height: 65vh;
+    max-width: 100%;
+    width: auto;
+    height: auto;
+    margin: 0 auto;
+    object-fit: contain;
   }
 }
