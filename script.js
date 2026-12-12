@@ -588,12 +588,12 @@ document.addEventListener("DOMContentLoaded", function () {
   }
   });
 
-// Editie 5 (editie5.html): draaien op omlaag/omhoog scrollen, stop bij laatste tekst, langere tekstduur
+// Editie 5 (editie05.html): draaien op omlaag/omhoog scrollen, stop bij laatste tekst, langere tekstduur
 (function initEdition05SurveillanceTimeline() {
   const path = window.location.pathname.toLowerCase();
   const isEdition5Page =
-    path.includes("editie5") ||
-    path.includes("edition5") ||
+    path.includes("editie05") ||
+    path.includes("edition05") ||
     Boolean(document.querySelector("[data-edition-05], .edition05-stage"));
 
   if (!isEdition5Page) return;
