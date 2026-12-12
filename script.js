@@ -642,13 +642,13 @@ document.addEventListener("DOMContentLoaded", function () {
       const img = document.createElement("img");
       img.alt = "Observation " + (index + 1);
 
-      if (index < defaultPhotos.length) {
+if (index < defaultPhotos.length) {
         const num = photoItem;
         const attempts = [
-          "./beeld/Artboard " + num + ".jpg",
-          "./beeld/Artboard%20" + num + ".jpg",
-          "beeld/Artboard " + num + ".jpg",
-          "./beeld/Artboard " + num + ".JPG"
+          "./beeld/Artboard " + num + ".png",
+          "beeld/Artboard " + num + ".png",
+          "./beeld/Artboard%20" + num + ".png",
+          "./beeld/Artboard " + num + ".PNG"
         ];
         let attemptIndex = 0;
         img.src = attempts[0];
