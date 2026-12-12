@@ -474,15 +474,19 @@ body {
 }
 
 /* ==========================================================================
-   TIMETABLE / EDITIE 05: KLOK RECHTSBOVEN, CENTRALE CAMERAPAAL, L/R TYPOGRAFIE
+   EDITIE 05: VASTE STAGE, DRAAIENDE CAMERAPAAL, L/R TYPOGRAFIE & KLOK
    ========================================================================== */
 .edition05-stage {
   position: relative;
   width: 100%;
-  min-height: 100vh;
+  height: 100vh;
+  max-height: 100vh;
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
 }
 
-/* Vaste klok rechtsboven die meeloopt tijdens het scrollen */
+/* Klok rechtsboven */
 .edition05-clock {
   position: fixed;
   top: 24px;
@@ -507,59 +511,66 @@ body {
   opacity: 0.75;
 }
 
-/* Centrale camerapaal met 3D-perspectief */
+/* Centrale camerapaal die rond zijn as draait */
 .edition05-pole-layer {
-  position: fixed;
+  position: absolute;
   inset: 0;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  pointer-events: none;
   z-index: 10;
   perspective: 1100px;
+  cursor: grab;
+}
+
+.edition05-pole-layer.is-dragging {
+  cursor: grabbing;
 }
 
 .edition05-pole {
-  height: 92vh;
+  height: 90vh;
   width: auto;
   max-width: 44vw;
   object-fit: contain;
   transform-origin: 50% 50%;
   transform-style: preserve-3d;
   will-change: transform, filter;
-  transition: filter 0.15s linear;
+  pointer-events: none;
 }
 
-/* Scroll-tijdssloten langs de linker- en rechterzijkant */
-.edition05-timeline {
-  position: relative;
+/* Typografie-slots links of rechts die automatisch verschijnen bij het actieve slot */
+.edition05-slots-layer {
+  position: absolute;
+  inset: 0;
   z-index: 20;
-  width: 100%;
-  padding: 18vh 4vw 28vh;
-  display: flex;
-  flex-direction: column;
-  gap: 36vh;
+  pointer-events: none;
+  padding: 6vh 4vw;
 }
 
 .edition05-slot {
+  position: absolute;
+  top: 50%;
   width: min(32vw, 380px);
-  opacity: 0.25;
-  transform: translateY(16px);
-  transition: opacity 0.45s ease, transform 0.45s ease;
+  opacity: 0;
+  transform: translateY(-35%) scale(0.97);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  pointer-events: none;
 }
 
 .edition05-slot.is-active {
   opacity: 1;
-  transform: translateY(0);
+  transform: translateY(-50%) scale(1);
 }
 
 .edition05-slot.side-left {
-  align-self: flex-start;
+  left: 4vw;
+  right: auto;
   text-align: left;
 }
 
 .edition05-slot.side-right {
-  align-self: flex-end;
+  right: 4vw;
+  left: auto;
   text-align: right;
 }
 
@@ -578,6 +589,30 @@ body {
   text-transform: uppercase;
 }
 
+/* Subtiele bediening onderin om te draaien (ook op mobiel/toetsenbord) */
+.edition05-controls {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.edition05-turn-btn {
+  background: transparent;
+  color: inherit;
+  border: 1px solid currentColor;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
 @media (max-width: 768px) {
   .edition05-clock {
     top: 14px;
@@ -585,13 +620,25 @@ body {
   }
 
   .edition05-pole {
-    height: 78vh;
+    height: 76vh;
     max-width: 68vw;
     opacity: 0.85;
   }
 
   .edition05-slot {
-    width: 46vw;
+    top: 32%;
+    width: 82vw;
+  }
+
+  .edition05-slot.is-active {
+    transform: translateY(-50%) scale(1);
+  }
+
+  .edition05-slot.side-left,
+  .edition05-slot.side-right {
+    left: 9vw;
+    right: 9vw;
+    text-align: center;
   }
 }
 
