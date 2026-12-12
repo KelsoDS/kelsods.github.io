@@ -1375,7 +1375,7 @@ function parseObservationHour(timeStr, fallbackIndex) {
   });
 })();
 
-// Fotopagina: laad alle kant-en-klare transparante TV-PNG's uit data.json in een monitorwand
+// Fotopagina: 1 transparante TV-PNG per keer op mobiel, volledige wand op desktop
 (function renderCctvTvWall() {
   const isPhotoPage =
     window.location.pathname.toLowerCase().includes("photo") ||
@@ -1383,8 +1383,82 @@ function parseObservationHour(timeStr, fallbackIndex) {
 
   if (!isPhotoPage) return;
 
+  let photosList = [];
+  let mobileIndex = 0;
+  let navEl = null;
+  let counterEl = null;
+  let touchStartX = 0;
+
+  function isMobileWall() {
+    return window.matchMedia("(max-width: 768px)").matches;
+  }
+
+  function ensureMobileNav(wall) {
+    if (navEl) return;
+
+    navEl = document.createElement("div");
+    navEl.className = "cctv-mobile-nav";
+
+    const prevBtn = document.createElement("button");
+    prevBtn.type = "button";
+    prevBtn.className = "cctv-mobile-btn";
+    prevBtn.textContent = "← VORIGE";
+
+    counterEl = document.createElement("span");
+    counterEl.className = "cctv-mobile-counter";
+
+    const nextBtn = document.createElement("button");
+    nextBtn.type = "button";
+    nextBtn.className = "cctv-mobile-btn";
+    nextBtn.textContent = "VOLGENDE →";
+
+    prevBtn.addEventListener("click", function () {
+      if (!photosList.length) return;
+      mobileIndex = (mobileIndex - 1 + photosList.length) % photosList.length;
+      buildWall(photosList);
+    });
+
+    nextBtn.addEventListener("click", function () {
+      if (!photosList.length) return;
+      mobileIndex = (mobileIndex + 1) % photosList.length;
+      buildWall(photosList);
+    });
+
+    navEl.appendChild(prevBtn);
+    navEl.appendChild(counterEl);
+    navEl.appendChild(nextBtn);
+    wall.insertAdjacentElement("afterend", navEl);
+
+    wall.addEventListener(
+      "touchstart",
+      function (e) {
+        if (!isMobileWall() || !e.touches || !e.touches.length) return;
+        touchStartX = e.touches[0].clientX;
+      },
+      { passive: true }
+    );
+
+    wall.addEventListener(
+      "touchend",
+      function (e) {
+        if (!isMobileWall() || !e.changedTouches || !e.changedTouches.length) return;
+        const deltaX = e.changedTouches[0].clientX - touchStartX;
+        if (Math.abs(deltaX) > 40 && photosList.length) {
+          if (deltaX < 0) {
+            mobileIndex = (mobileIndex + 1) % photosList.length;
+          } else {
+            mobileIndex = (mobileIndex - 1 + photosList.length) % photosList.length;
+          }
+          buildWall(photosList);
+        }
+      },
+      { passive: true }
+    );
+  }
+
   function buildWall(photoPaths) {
     if (!Array.isArray(photoPaths) || !photoPaths.length) return;
+    photosList = photoPaths;
 
     const host =
       document.querySelector(".cctv-tv-wall, #photo-gallery, .photo-gallery, .photos-grid") ||
@@ -1398,24 +1472,51 @@ function parseObservationHour(timeStr, fallbackIndex) {
       host.appendChild(wall);
     }
 
+    ensureMobileNav(wall);
+
+    const mobile = isMobileWall();
+    if (mobileIndex >= photoPaths.length) {
+      mobileIndex = 0;
+    }
+
+    const itemsToRender = mobile
+      ? [{ path: photoPaths[mobileIndex], idx: mobileIndex }]
+      : photoPaths.map(function (path, idx) {
+          return { path: path, idx: idx };
+        });
+
     wall.innerHTML = "";
 
-    photoPaths.forEach(function (rawPath, idx) {
-      if (!rawPath) return;
-      const raw = rawPath.includes("/") ? rawPath : "beeld/" + rawPath;
+    itemsToRender.forEach(function (entry) {
+      if (!entry.path) return;
+      const raw = entry.path.includes("/") ? entry.path : "beeld/" + entry.path;
+      const cleanSrc = raw.replace(/\.jpg$/i, ".png");
 
       const tile = document.createElement("div");
       tile.className = "cctv-tv-tile";
 
       const img = document.createElement("img");
-      img.src = encodeURI(raw);
-      img.alt = "CCTV Monitor " + String(idx + 1).padStart(2, "0");
-      img.loading = "lazy";
+      img.src = encodeURI(cleanSrc);
+      img.alt = "CCTV Monitor " + String(entry.idx + 1).padStart(2, "0");
+      img.loading = mobile ? "eager" : "lazy";
+      img.addEventListener("error", function () {
+        console.warn("[CCTV WALL] Kon afbeelding niet laden:", img.src);
+      });
 
       tile.appendChild(img);
       wall.appendChild(tile);
     });
+
+    if (counterEl) {
+      counterEl.textContent = `${mobileIndex + 1} / ${photoPaths.length}`;
+    }
   }
+
+  window.addEventListener("resize", function () {
+    if (photosList.length) {
+      buildWall(photosList);
+    }
+  });
 
   fetch("data.json", { cache: "no-store" })
     .then(function (res) {
