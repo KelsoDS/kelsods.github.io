@@ -1722,43 +1722,6 @@ function parseObservationHour(timeStr, fallbackIndex) {
 
   window.addEventListener("resize", updateBounds);
   requestAnimationFrame(animate);
-
-  const photoModal = document.getElementById("photo-modal");
-const modalImg = document.getElementById("modal-img");
-const closePhotoModalBtn = document.getElementById("close-photo-modal");
-
-function openPhotoLightbox(src, alt) {
-  if (!photoModal || !modalImg) return;
-  modalImg.src = src;
-  modalImg.alt = alt || "Vergrote observatiefoto";
-  photoModal.classList.remove("hidden");
-  photoModal.style.display = "flex";
-}
-
-function closePhotoLightbox() {
-  if (!photoModal || !modalImg) return;
-  photoModal.classList.add("hidden");
-  photoModal.style.display = "";
-  modalImg.src = "";
-}
-
-if (closePhotoModalBtn) {
-  closePhotoModalBtn.addEventListener("click", closePhotoLightbox);
-}
-
-if (photoModal) {
-  photoModal.addEventListener("click", function (e) {
-    if (e.target === photoModal) {
-      closePhotoLightbox();
-    }
-  });
-}
-
-window.addEventListener("keydown", function (e) {
-  if (e.key === "Escape" && photoModal && !photoModal.classList.contains("hidden")) {
-    closePhotoLightbox();
-  }
-});
 })();
 
 // Hele website past gedrag aan op het lokale uur van de gebruiker (zonder klok of schakelaar)
