@@ -1538,163 +1538,105 @@ function parseObservationHour(timeStr, fallbackIndex) {
   });
 })();
 
-// Fotopagina: 1 transparante TV-PNG per keer op mobiel, volledige wand op desktop
-(function renderCctvTvWall() {
-  const isPhotoPage =
-    window.location.pathname.toLowerCase().includes("photo") ||
-    Boolean(document.querySelector("#photo-gallery, .photo-gallery, .photos-grid, .cctv-tv-wall"));
+(function initInfinitePhotoGallery() {
+  const container = document.querySelector("[data-photo-gallery]");
+  const grid = document.getElementById("photo-infinite-grid");
+  if (!container || !grid) return;
 
-  if (!isPhotoPage) return;
+  // Vervang of vul aan met jouw eigen fotopaden
+  const PHOTO_ITEMS = [
+    "beeld/Artboard 1.png",
+    "beeld/Artboard 2.png",
+    "beeld/Artboard 3.png",
+    "beeld/Artboard 4.png",
+    "beeld/Artboard 5.png",
+    "beeld/Artboard 6.png",
+    "beeld/Artboard 7.png",
+    "beeld/Artboard 8.png",
+    "beeld/Artboard 9.png",
+    "beeld/Artboard 10.png"
+  ];
 
-  let photosList = [];
-  let mobileIndex = 0;
-  let navEl = null;
-  let counterEl = null;
-  let touchStartX = 0;
-
-  function isMobileWall() {
-    return window.matchMedia("(max-width: 768px)").matches;
+  // Herhaal foto's zodat er altijd genoeg tegels zijn voor een groot glijdend vlak
+  const cols = 4;
+  const minTiles = 16;
+  const tiles = [];
+  for (let i = 0; i < minTiles; i++) {
+    tiles.push(PHOTO_ITEMS[i % PHOTO_ITEMS.length]);
   }
 
-  function ensureMobileNav(wall) {
-    if (navEl) return;
+  grid.style.setProperty("--grid-cols", String(cols));
+  grid.innerHTML = tiles
+    .map(
+      (src, idx) => `
+      <figure class="photo-infinite-card">
+        <img src="${encodeURI(src)}" alt="Observatiefoto ${idx + 1}" loading="lazy" />
+      </figure>
+    `
+    )
+    .join("");
 
-    navEl = document.createElement("div");
-    navEl.className = "cctv-mobile-nav";
+  // Muispositie genormaliseerd rond het midden (-1 tot +1)
+  let normX = 0;
+  let normY = 0;
+  let currentX = 0;
+  let currentY = 0;
+  let maxSpeedX = 0;
+  let maxSpeedY = 0;
 
-    const prevBtn = document.createElement("button");
-    prevBtn.type = "button";
-    prevBtn.className = "cctv-mobile-btn";
-    prevBtn.textContent = "← VORIGE";
+  function updateBounds() {
+    const gridWidth = grid.scrollWidth;
+    const gridHeight = grid.scrollHeight;
+    const viewW = container.clientWidth;
+    const viewH = container.clientHeight;
 
-    counterEl = document.createElement("span");
-    counterEl.className = "cctv-mobile-counter";
-
-    const nextBtn = document.createElement("button");
-    nextBtn.type = "button";
-    nextBtn.className = "cctv-mobile-btn";
-    nextBtn.textContent = "VOLGENDE →";
-
-    prevBtn.addEventListener("click", function () {
-      if (!photosList.length) return;
-      mobileIndex = (mobileIndex - 1 + photosList.length) % photosList.length;
-      buildWall(photosList);
-    });
-
-    nextBtn.addEventListener("click", function () {
-      if (!photosList.length) return;
-      mobileIndex = (mobileIndex + 1) % photosList.length;
-      buildWall(photosList);
-    });
-
-    navEl.appendChild(prevBtn);
-    navEl.appendChild(counterEl);
-    navEl.appendChild(nextBtn);
-    wall.insertAdjacentElement("afterend", navEl);
-
-    wall.addEventListener(
-      "touchstart",
-      function (e) {
-        if (!isMobileWall() || !e.touches || !e.touches.length) return;
-        touchStartX = e.touches[0].clientX;
-      },
-      { passive: true }
-    );
-
-    wall.addEventListener(
-      "touchend",
-      function (e) {
-        if (!isMobileWall() || !e.changedTouches || !e.changedTouches.length) return;
-        const deltaX = e.changedTouches[0].clientX - touchStartX;
-        if (Math.abs(deltaX) > 40 && photosList.length) {
-          if (deltaX < 0) {
-            mobileIndex = (mobileIndex + 1) % photosList.length;
-          } else {
-            mobileIndex = (mobileIndex - 1 + photosList.length) % photosList.length;
-          }
-          buildWall(photosList);
-        }
-      },
-      { passive: true }
-    );
+    // Hoe ver het grid minimaal moet kunnen glijden om alle tegels te tonen
+    maxSpeedX = Math.max(viewW * 0.6, (gridWidth - viewW) * 0.55);
+    maxSpeedY = Math.max(viewH * 0.6, (gridHeight - viewH) * 0.55);
   }
 
-  function buildWall(photoPaths) {
-    if (!Array.isArray(photoPaths) || !photoPaths.length) return;
-    photosList = photoPaths;
-
-    const host =
-      document.querySelector(".cctv-tv-wall, #photo-gallery, .photo-gallery, .photos-grid") ||
-      document.querySelector("main") ||
-      document.body;
-
-    let wall = host.classList.contains("cctv-tv-wall") ? host : host.querySelector(".cctv-tv-wall");
-    if (!wall) {
-      wall = document.createElement("div");
-      wall.className = "cctv-tv-wall";
-      host.appendChild(wall);
-    }
-
-    ensureMobileNav(wall);
-
-    const mobile = isMobileWall();
-    if (mobileIndex >= photoPaths.length) {
-      mobileIndex = 0;
-    }
-
-    const itemsToRender = mobile
-      ? [{ path: photoPaths[mobileIndex], idx: mobileIndex }]
-      : photoPaths.map(function (path, idx) {
-          return { path: path, idx: idx };
-        });
-
-    wall.innerHTML = "";
-
-    itemsToRender.forEach(function (entry) {
-      if (!entry.path) return;
-      const raw = entry.path.includes("/") ? entry.path : "beeld/" + entry.path;
-      const cleanSrc = raw.replace(/\.jpg$/i, ".png");
-
-      const tile = document.createElement("div");
-      tile.className = "cctv-tv-tile";
-
-      const img = document.createElement("img");
-      img.src = encodeURI(cleanSrc);
-      img.alt = "CCTV Monitor " + String(entry.idx + 1).padStart(2, "0");
-      img.loading = mobile ? "eager" : "lazy";
-      img.addEventListener("error", function () {
-        console.warn("[CCTV WALL] Kon afbeelding niet laden:", img.src);
-      });
-
-      tile.appendChild(img);
-      wall.appendChild(tile);
-    });
-
-    if (counterEl) {
-      counterEl.textContent = `${mobileIndex + 1} / ${photoPaths.length}`;
-    }
-  }
-
-  window.addEventListener("resize", function () {
-    if (photosList.length) {
-      buildWall(photosList);
-    }
+  container.addEventListener("mousemove", function (e) {
+    const rect = container.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / Math.max(1, rect.width);
+    const y = (e.clientY - rect.top) / Math.max(1, rect.height);
+    // -1 links/boven, +1 rechts/onder
+    normX = (x - 0.5) * 2;
+    normY = (y - 0.5) * 2;
   });
 
-  fetch("data.json", { cache: "no-store" })
-    .then(function (res) {
-      if (!res.ok) throw new Error("Kon data.json niet laden");
-      return res.json();
-    })
-    .then(function (data) {
-      const photos = Array.isArray(data && data.photos) ? data.photos : [];
-      buildWall(photos);
-    })
-    .catch(function (err) {
-      console.error("[CCTV WALL] Fout bij laden van photos uit data.json:", err);
-    });
-})();
+  container.addEventListener("mouseleave", function () {
+    normX = 0;
+    normY = 0;
+  });
 
+  function wrapOffset(val, span) {
+    if (!span) return 0;
+    return ((val % span) + span) % span;
+  }
+
+  function animate() {
+    // Glijdend bewegen: hoe verder de muis van het midden, hoe sneller het verschuift
+    const targetVelX = -normX * (maxSpeedX * 0.025);
+    const targetVelY = -normY * (maxSpeedY * 0.025);
+
+    currentX += targetVelX;
+    currentY += targetVelY;
+
+    const spanX = Math.max(1, grid.scrollWidth - container.clientWidth);
+    const spanY = Math.max(1, grid.scrollHeight - container.clientHeight);
+
+    // Oneindig teruglussen over het beschikbare bereik
+    const wrappedX = -wrapOffset(-currentX, spanX);
+    const wrappedY = -wrapOffset(-currentY, spanY);
+
+    grid.style.transform = `translate3d(${wrappedX.toFixed(1)}px, ${wrappedY.toFixed(1)}px, 0px)`;
+    requestAnimationFrame(animate);
+  }
+
+  updateBounds();
+  window.addEventListener("resize", updateBounds);
+  requestAnimationFrame(animate);
+})();
 
 // Hele website past gedrag aan op het lokale uur van de gebruiker (zonder klok of schakelaar)
 (function initSiteHourlyBehavior() {
