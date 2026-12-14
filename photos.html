@@ -35,9 +35,12 @@
 </header>
 
   <!-- Gallery Main Container -->
-  <main class="gallery-container">
-    <div class="gallery-grid" id="gallery-grid"></div>
-  </main>
+<main data-photo-gallery>
+  <div class="photo-infinite-viewport">
+    <div class="photo-infinite-grid" id="photo-infinite-grid"></div>
+    <div class="photo-infinite-vignette" aria-hidden="true"></div>
+  </div>
+</main>
 
   <!-- Modal: Photo Viewer / Details -->
   <div class="modal-overlay hidden" id="photo-modal">
