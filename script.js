@@ -1538,9 +1538,14 @@ function parseObservationHour(timeStr, fallbackIndex) {
   });
 })();
 
-// Pas deze lijst aan naar jouw exacte bestandsnamen in de map "beeld/"
-  const FALLBACK_BEELD_PHOTOS = [
-    "beeld/Artboard 1png",
+(function initInfinitePhotoGallery() {
+  const container = document.querySelector("[data-photo-gallery]");
+  const grid = document.getElementById("photo-infinite-grid");
+  if (!container || !grid) return;
+
+  // Vervang of vul aan met jouw eigen fotopaden
+  const PHOTO_ITEMS = [
+    "beeld/Artboard 1.png",
     "beeld/Artboard 2.png",
     "beeld/Artboard 3.png",
     "beeld/Artboard 4.png",
@@ -1552,61 +1557,49 @@ function parseObservationHour(timeStr, fallbackIndex) {
     "beeld/Artboard 10.png"
   ];
 
-  function collectSourcePhotos() {
-    const imgs = Array.from(sourceGrid.querySelectorAll("img"));
-    const fromGrid = imgs
-      .map(function (img, idx) {
-        const src = img.currentSrc || img.getAttribute("src") || "";
-        const clickable = img.closest("button, a, [role='button'], .gallery-card, figure") || img;
-        return {
-          src: src.trim(),
-          alt: img.getAttribute("alt") || `Observatiefoto ${idx + 1}`,
-          clickable: clickable
-        };
-      })
-      .filter(function (item) {
-        return Boolean(item.src);
-      });
-
-    if (fromGrid.length > 0) {
-      return fromGrid;
-    }
-
-    // Fallback: gebruik rechtstreeks de foto's uit de map beeld/ als #gallery-grid geen foto's oplevert
-    return FALLBACK_BEELD_PHOTOS.map(function (src, idx) {
-      return {
-        src: encodeURI(src),
-        alt: `Observatiefoto ${idx + 1}`,
-        clickable: null
-      };
-    });
+  // Herhaal foto's zodat er altijd genoeg tegels zijn voor een groot glijdend vlak
+  const cols = 4;
+  const minTiles = 16;
+  const tiles = [];
+  for (let i = 0; i < minTiles; i++) {
+    tiles.push(PHOTO_ITEMS[i % PHOTO_ITEMS.length]);
   }
 
-  const observer = new MutationObserver(function () {
-    rebuildInfiniteTiles();
-  });
+  grid.style.setProperty("--grid-cols", String(cols));
+  grid.innerHTML = tiles
+    .map(
+      (src, idx) => `
+      <figure class="photo-infinite-card">
+        <img src="${encodeURI(src)}" alt="Observatiefoto ${idx + 1}" loading="lazy" />
+      </figure>
+    `
+    )
+    .join("");
 
-  observer.observe(sourceGrid, {
-    childList: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ["src"]
-  });
+  // Muispositie genormaliseerd rond het midden (-1 tot +1)
+  let normX = 0;
+  let normY = 0;
+  let currentX = 0;
+  let currentY = 0;
+  let maxSpeedX = 0;
+  let maxSpeedY = 0;
 
-  rebuildInfiniteTiles();
-  window.addEventListener("load", function () {
-    rebuildInfiniteTiles();
-    updateBounds();
-  });
-  setTimeout(function () {
-    rebuildInfiniteTiles();
-    updateBounds();
-  }, 400);
+  function updateBounds() {
+    const gridWidth = grid.scrollWidth;
+    const gridHeight = grid.scrollHeight;
+    const viewW = container.clientWidth;
+    const viewH = container.clientHeight;
+
+    // Hoe ver het grid minimaal moet kunnen glijden om alle tegels te tonen
+    maxSpeedX = Math.max(viewW * 0.6, (gridWidth - viewW) * 0.55);
+    maxSpeedY = Math.max(viewH * 0.6, (gridHeight - viewH) * 0.55);
+  }
 
   container.addEventListener("mousemove", function (e) {
     const rect = container.getBoundingClientRect();
     const x = (e.clientX - rect.left) / Math.max(1, rect.width);
     const y = (e.clientY - rect.top) / Math.max(1, rect.height);
+    // -1 links/boven, +1 rechts/onder
     normX = (x - 0.5) * 2;
     normY = (y - 0.5) * 2;
   });
@@ -1616,16 +1609,31 @@ function parseObservationHour(timeStr, fallbackIndex) {
     normY = 0;
   });
 
-  function animate() {
-    // Beweegt rustig en stopt netjes aan de randen zonder sprong
-    const speed = 11;
-    currentX = clamp(currentX - normX * speed, minX, maxX);
-    currentY = clamp(currentY - normY * speed, minY, maxY);
+  function wrapOffset(val, span) {
+    if (!span) return 0;
+    return ((val % span) + span) % span;
+  }
 
-    targetGrid.style.transform = `translate3d(${currentX.toFixed(1)}px, ${currentY.toFixed(1)}px, 0px)`;
+  function animate() {
+    // Glijdend bewegen: hoe verder de muis van het midden, hoe sneller het verschuift
+    const targetVelX = -normX * (maxSpeedX * 0.025);
+    const targetVelY = -normY * (maxSpeedY * 0.025);
+
+    currentX += targetVelX;
+    currentY += targetVelY;
+
+    const spanX = Math.max(1, grid.scrollWidth - container.clientWidth);
+    const spanY = Math.max(1, grid.scrollHeight - container.clientHeight);
+
+    // Oneindig teruglussen over het beschikbare bereik
+    const wrappedX = -wrapOffset(-currentX, spanX);
+    const wrappedY = -wrapOffset(-currentY, spanY);
+
+    grid.style.transform = `translate3d(${wrappedX.toFixed(1)}px, ${wrappedY.toFixed(1)}px, 0px)`;
     requestAnimationFrame(animate);
   }
 
+  updateBounds();
   window.addEventListener("resize", updateBounds);
   requestAnimationFrame(animate);
 })();
