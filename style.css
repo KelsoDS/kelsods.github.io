@@ -1362,3 +1362,14 @@ body.bb-surveillance.site-hour-night .night-dimmed {
     rgba(0, 0, 0, 0.94) 90%
   );
 }
+
+#photo-modal .modal-preview-img,
+#photo-modal #modal-img {
+  display: block;
+  max-width: 90vw;
+  max-height: 82vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  margin: 0 auto;
+}
