@@ -1293,7 +1293,7 @@ body.bb-surveillance.site-hour-night .night-dimmed {
 }
 
 /* ==========================================================================
-   INFINITE PHOTO GALLERY: GEEN SPRONG AAN RAND, VOLLEDIGE PNG-VERHOUDING & VIGNET
+   INFINITE PHOTO GALLERY: FOTO'S STRAK TEGEN ELKAAR (HORIZONTAL & VERTICAAL)
    ========================================================================== */
 [data-photo-gallery],
 .photo-infinite-viewport {
@@ -1309,13 +1309,14 @@ body.bb-surveillance.site-hour-night .night-dimmed {
   top: 0;
   left: 0;
   display: grid;
-  /* Ongeveer 2 kolommen breed zodat het beeld ingezoomd aanvoelt (circa 2x2 zichtbaar) */
-  grid-template-columns: repeat(var(--grid-cols, 4), minmax(36vw, 44vw));
-  grid-auto-rows: auto;
+  /* Ongeveer 2x2 tegels zichtbaar in beeld, zonder tussenruimte */
+  grid-template-columns: repeat(var(--grid-cols, 4), 50vw);
+  grid-auto-rows: 50vh;
+  gap: 0;
+  padding: 0;
+  margin: 0;
   align-items: center;
   justify-items: center;
-  gap: 0vh 0vw;
-  padding: 18vh 14vw;
   will-change: transform;
   transform: translate3d(0px, 0px, 0px);
 }
@@ -1323,6 +1324,9 @@ body.bb-surveillance.site-hour-night .night-dimmed {
 .photo-infinite-card {
   position: relative;
   width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1333,17 +1337,17 @@ body.bb-surveillance.site-hour-night .night-dimmed {
 .photo-infinite-card img {
   display: block;
   max-width: 100%;
-  max-height: 40vh;
+  max-height: 100%;
   width: auto;
   height: auto;
-  object-fit: contain; /* Snijdt nooit iets van de PNG af */
+  object-fit: contain; /* Behoudt de originele PNG-verhouding zonder afsnijden */
   transition: transform 0.35s ease;
   pointer-events: none;
   user-select: none;
 }
 
 .photo-infinite-card:hover img {
-  transform: scale(1.04);
+  transform: scale(1.03);
 }
 
 /* Groot donker vignet rond het beeld */
@@ -1356,6 +1360,6 @@ body.bb-surveillance.site-hour-night .night-dimmed {
     circle at 50% 50%,
     rgba(0, 0, 0, 0) 30%,
     rgba(0, 0, 0, 0.48) 60%,
-    rgba(0, 0, 0, 1.00) 100%
+    rgba(0, 0, 0, 0.94) 100%
   );
 }
