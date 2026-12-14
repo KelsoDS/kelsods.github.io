@@ -1359,7 +1359,7 @@ body.bb-surveillance.site-hour-night .night-dimmed {
   background: radial-gradient(
     circle at 50% 50%,
     rgba(0, 0, 0, 0) 30%,
-    rgba(0, 0, 0, 0.48) 60%,
-    rgba(0, 0, 0, 0.94) 100%
+    rgba(0, 0, 0, 0.48) 50%,
+    rgba(0, 0, 0, 0.94) 90%
   );
 }
