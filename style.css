@@ -1314,7 +1314,7 @@ body.bb-surveillance.site-hour-night .night-dimmed {
   grid-auto-rows: auto;
   align-items: center;
   justify-items: center;
-  gap: 4vh 3vw;
+  gap: 0vh 0vw;
   padding: 18vh 14vw;
   will-change: transform;
   transform: translate3d(0px, 0px, 0px);
@@ -1356,6 +1356,6 @@ body.bb-surveillance.site-hour-night .night-dimmed {
     circle at 50% 50%,
     rgba(0, 0, 0, 0) 30%,
     rgba(0, 0, 0, 0.48) 60%,
-    rgba(0, 0, 0, 0.94) 100%
+    rgba(0, 0, 0, 1.00) 100%
   );
 }
