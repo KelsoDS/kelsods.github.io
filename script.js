@@ -1558,14 +1558,16 @@ function parseObservationHour(timeStr, fallbackIndex) {
   let lastSignature = "";
 
   const FALLBACK_BEELD_PHOTOS = [
-    "beeld/foto1.png",
-    "beeld/foto2.png",
-    "beeld/foto3.png",
-    "beeld/foto4.png",
-    "beeld/foto5.png",
-    "beeld/foto6.png",
-    "beeld/foto7.png",
-    "beeld/foto8.png"
+    "beeld/Artboard 1.png",
+    "beeld/Artboard 2.png",
+    "beeld/Artboard 3.png",
+    "beeld/Artboard 4.png",
+    "beeld/Artboard 5.png",
+    "beeld/Artboard 6.png",
+    "beeld/Artboard 7.png",
+    "beeld/Artboard 8.png",
+    "beeld/Artboard 9.png",
+    "beeld/Artboard 10.png"
   ];
 
   const photoModal = document.getElementById("photo-modal");
