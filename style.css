@@ -756,7 +756,6 @@ model-viewer.edition05-pole-3d {
   }
 }
 
-/* CCTV POV overlay: groter dan het scherm zodat muisbeweging vrij kan pannen */
 .cctv-pov-layer {
   position: fixed;
   inset: 0;
@@ -769,10 +768,11 @@ model-viewer.edition05-pole-3d {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 90vw;
-  height: 90vh;
+  width: 116vw;
+  height: 116vh;
   max-width: none;
   object-fit: fill;
+  /* Blijft altijd op vaste grootte; verschuift enkel met de muis */
   transform: translate(-50%, -50%) translate3d(0px, 0px, 0px);
   will-change: transform;
   user-select: none;
