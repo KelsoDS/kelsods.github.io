@@ -1083,6 +1083,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 // Editie 06: De pagina is een kaart (random zoom + chronologisch bladeren met pijltjes)
 (function initMapBlobAndCctv() {
+  const mapStage = document.getElementById("map-stage");
   const mapView = document.getElementById("map-view");
   const cctvImg = document.getElementById("cctv-pov-img");
   const blobs = Array.from(document.querySelectorAll(".track-blob"));
@@ -1092,7 +1093,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const infoText = document.getElementById("blob-info-text");
   const closeInfoBtn = document.getElementById("close-blob-info");
 
-  if (!mapView || !cctvImg) return;
+  if (!mapView || !mapStage || !cctvImg) return;
 
   // Vul hier de exacte teksten/waarden van je typografiepagina in per blob
   const TYPOGRAPHY_BLOB_DATA = {
@@ -1143,6 +1144,132 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   };
 
+  const minScale = 1;
+  const maxScale = 2.6;
+
+  let targetScale = 1;
+  let smoothScale = 1;
+  let targetPanX = 0;
+  let targetPanY = 0;
+  let smoothPanX = 0;
+  let smoothPanY = 0;
+  let activeBlobIndex = -1;
+
+  function clampPan(tx, ty, scale) {
+    const viewW = mapView.clientWidth || window.innerWidth;
+    const viewH = mapView.clientHeight || window.innerHeight;
+    const scaledW = viewW * scale;
+    const scaledH = viewH * scale;
+
+    const minX = scaledW > viewW ? viewW - scaledW : (viewW - scaledW) * 0.5;
+    const maxX = scaledW > viewW ? 0 : (viewW - scaledW) * 0.5;
+    const minY = scaledH > viewH ? viewH - scaledH : (viewH - scaledH) * 0.5;
+    const maxY = scaledH > viewH ? 0 : (viewH - scaledH) * 0.5;
+
+    return {
+      x: clamp(tx, minX, maxX),
+      y: clamp(ty, minY, maxY)
+    };
+  }
+
+  function setActiveBlob(index, shouldOpenInfo) {
+    if (!blobs.length) return;
+    activeBlobIndex = ((index % blobs.length) + blobs.length) % blobs.length;
+
+    blobs.forEach(function (el, idx) {
+      el.classList.toggle("is-active", idx === activeBlobIndex);
+    });
+
+    const blob = blobs[activeBlobIndex];
+    const bx = parseFloat(blob.style.getPropertyValue("--bx")) / 100;
+    const by = parseFloat(blob.style.getPropertyValue("--by")) / 100;
+    const viewW = mapView.clientWidth || window.innerWidth;
+    const viewH = mapView.clientHeight || window.innerHeight;
+
+    // Zoom licht in op de blob als we nog op 1x staan, en centreer hem op het scherm
+    if (targetScale < 1.5) {
+      targetScale = 1.75;
+    }
+
+    const blobWorldX = isNaN(bx) ? viewW * 0.5 : bx * viewW;
+    const blobWorldY = isNaN(by) ? viewH * 0.5 : by * viewH;
+
+    const desiredX = viewW * 0.5 - blobWorldX * targetScale;
+    const desiredY = viewH * 0.5 - blobWorldY * targetScale;
+    const bounded = clampPan(desiredX, desiredY, targetScale);
+
+    targetPanX = bounded.x;
+    targetPanY = bounded.y;
+
+    if (shouldOpenInfo !== false) {
+      openBlobInfo(blob.getAttribute("data-blob-id"));
+    }
+  }
+
+  // Laat klikken op een blob ook de actieve index bijwerken
+  blobs.forEach(function (blob, idx) {
+    blob.addEventListener("click", function () {
+      activeBlobIndex = idx;
+      blobs.forEach(function (el, i) {
+        el.classList.toggle("is-active", i === activeBlobIndex);
+      });
+    });
+  });
+
+  // Scrollen om in/uit te zoomen op de kaart + blobs (naar de muiscursor)
+  mapView.addEventListener(
+    "wheel",
+    function (e) {
+      e.preventDefault();
+      const rect = mapView.getBoundingClientRect();
+      const cursorX = e.clientX - rect.left;
+      const cursorY = e.clientY - rect.top;
+
+      const zoomFactor = e.deltaY < 0 ? 1.14 : 1 / 1.14;
+      const nextScale = clamp(targetScale * zoomFactor, minScale, maxScale);
+      if (nextScale === targetScale) return;
+
+      // Houd het punt onder de muis op dezelfde schermplek tijdens het zoomen
+      const worldX = (cursorX - targetPanX) / targetScale;
+      const worldY = (cursorY - targetPanY) / targetScale;
+
+      const nextPanX = cursorX - worldX * nextScale;
+      const nextPanY = cursorY - worldY * nextScale;
+      const bounded = clampPan(nextPanX, nextPanY, nextScale);
+
+      targetScale = nextScale;
+      targetPanX = bounded.x;
+      targetPanY = bounded.y;
+    },
+    { passive: false }
+  );
+
+  // Pijltjestoetsen om tussen de blobs te navigeren
+  window.addEventListener("keydown", function (e) {
+    if (["ArrowRight", "ArrowDown"].includes(e.key)) {
+      e.preventDefault();
+      setActiveBlob(activeBlobIndex + 1, true);
+    } else if (["ArrowLeft", "ArrowUp"].includes(e.key)) {
+      e.preventDefault();
+      setActiveBlob(activeBlobIndex - 1, true);
+    }
+  });
+
+  function updateMapZoomAndPan() {
+    const ease = 0.12;
+    smoothScale += (targetScale - smoothScale) * ease;
+    smoothPanX += (targetPanX - smoothPanX) * ease;
+    smoothPanY += (targetPanY - smoothPanY) * ease;
+
+    mapStage.style.setProperty("--map-scale", smoothScale.toFixed(4));
+    mapStage.style.setProperty("--map-tx", `${smoothPanX.toFixed(1)}px`);
+    mapStage.style.setProperty("--map-ty", `${smoothPanY.toFixed(1)}px`);
+
+    requestAnimationFrame(updateMapZoomAndPan);
+  }
+
+  requestAnimationFrame(updateMapZoomAndPan);
+  
   let targetRatioX = 0.5;
   let targetRatioY = 0.5;
   let smoothRatioX = 0.5;
