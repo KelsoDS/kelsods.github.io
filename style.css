@@ -648,184 +648,157 @@ model-viewer.edition05-pole-3d {
   }
 }
 
-/* Editie 06: De pagina is een kaart (alleen toevoeging) */
-#edition-06-map {
+/* Editie 6 Map */
+.map-view {
   position: relative;
-  width: 100%;
-  min-height: calc(100vh - 60px);
-  background: #101318;
-  color: #f4f6f8;
+  width: 100vw;
+  height: 100vh;
   overflow: hidden;
+  background: #07090c;
 }
 
-#map-hud {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 16px;
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  background: rgba(16, 19, 24, 0.92);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
-}
-
-#map-viewport {
+.map-stage {
   position: relative;
-  width: 100%;
-  height: 70vh;
-  min-height: 420px;
-  overflow: hidden;
-  cursor: grab;
-  touch-action: none;
-}
-
-#map-viewport:active {
-  cursor: grabbing;
-}
-
-#map-world {
-  position: relative;
-  width: 1600px;
-  height: 1100px;
-  transform-origin: 0 0;
-}
-
-.map-zone {
-  position: absolute;
-  display: flex;
-  align-items: flex-start;
-  padding: 10px;
-  font-size: 0.7rem;
-  letter-spacing: 0.08em;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-}
-
-.zone-water {
-  background: rgba(34, 88, 138, 0.35);
-  color: #9bd0ff;
-}
-
-.zone-park {
-  background: rgba(46, 112, 74, 0.32);
-  color: #9ce6b8;
-}
-
-.zone-block {
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.65);
-}
-
-.map-road {
-  position: absolute;
-  background: rgba(255, 255, 255, 0.18);
-}
-
-#map-route-svg {
-  position: absolute;
-  inset: 0;
   width: 100%;
   height: 100%;
+  overflow: hidden;
+}
+
+.map-base-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
   pointer-events: none;
 }
 
-#map-route-line {
-  stroke: #de0202;
-  stroke-width: 4;
-  stroke-dasharray: 15 15;
-}
-
-#map-pins-layer {
+/* Blob tracking */
+.blob-tracking-layer {
   position: absolute;
   inset: 0;
+  z-index: 2;
 }
 
-.map-pin {
+.track-blob {
   position: absolute;
+  left: var(--bx, 50%);
+  top: var(--by, 50%);
   transform: translate(-50%, -50%);
-  padding: 6px 10px;
-  background: #141820;
-  color: #ffffff;
-  border: 1px solid #de0202;
-  font-size: 0.7rem;
+  background: transparent;
+  border: 0;
+  padding: 0;
   cursor: pointer;
-  white-space: nowrap;
-}
-
-.map-pin.active {
-  background: #ffcf56;
-  color: #111111;
-}
-
-#map-inspector {
-  padding: 14px 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.16);
-  background: #0c0e12;
-}
-
-#map-inspector-meta {
-  font-size: 18px;
-  color: #ffcf56;
-  margin-bottom: 0px;
-}
-
-#map-inspector-text {
-  font-size: 20px;
-}
-
-/* Editie 06: grid en duidelijkere kaartbeweging */
-#map-world {
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
-  background-size: 80px 80px;
-  will-change: transform;
-}
-
-/* Editie 06: zoomknoppen en actieve ingezoomde observatie */
-#map-zoom-controls {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  z-index: 3;
 }
 
-#map-random-zoom-btn,
-#map-reset-zoom-btn {
-  padding: 5px 10px;
-  font-family: inherit;
-  font-size: 0.65rem;
-  letter-spacing: 0.05em;
-  background: #1b212c;
-  color: #ffcf56;
-  border: 1px solid #ffcf56;
-  cursor: pointer;
+.blob-core {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(120, 255, 170, 0.35);
+  border: 2px solid rgba(140, 255, 185, 0.95);
+  box-shadow: 0 0 18px rgba(120, 255, 170, 0.65);
+  transition: transform 0.2s ease, background 0.2s ease;
 }
 
-#map-random-zoom-btn:hover,
-#map-reset-zoom-btn:hover {
-  background: #ffcf56;
-  color: #111111;
+.blob-ring {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px dashed rgba(140, 255, 185, 0.7);
+  animation: blobPulse 2.4s infinite ease-out;
 }
 
-.map-pin.zoomed-focus {
-  outline: 2px solid #ffffff;
-  box-shadow: 0 0 0 4px rgba(255, 207, 86, 0.45);
+.blob-tag {
+  position: absolute;
+  top: calc(100% + 6px);
+  font-family: "Press Start 2P", monospace;
+  font-size: 0.6rem;
+  color: #b8ffd0;
+  background: rgba(5, 8, 12, 0.78);
+  padding: 3px 6px;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
-/* Editie 06: kaart vult de volledige beschikbare hoogte tot aan de onderkant */
-.page-edition-06 #edition-06-map {
+.track-blob:hover .blob-core,
+.track-blob:focus-visible .blob-core {
+  transform: scale(1.25);
+  background: rgba(140, 255, 185, 0.65);
+}
+
+@keyframes blobPulse {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+/* CCTV POV overlay: groter dan het scherm zodat muisbeweging vrij kan pannen */
+.cctv-pov-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.cctv-pov-img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 116vw;
+  height: 116vh;
+  max-width: none;
+  object-fit: fill;
+  transform: translate(-50%, -50%) translate3d(0px, 0px, 0px);
+  will-change: transform;
+  user-select: none;
+}
+
+/* Info-paneel met typografie-info */
+.blob-info-panel {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  width: min(380px, calc(100vw - 48px));
+  z-index: 20;
+  background: rgba(8, 11, 15, 0.92);
+  color: #f3f6f8;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  padding: 16px 18px;
+  backdrop-filter: blur(6px);
+}
+
+.blob-info-panel.hidden {
+  display: none;
+}
+
+.blob-info-header {
   display: flex;
-  flex-direction: column;
-  height: calc(100vh - 60px);
+  align-items: center;
+  justify-content: space-between;
+  font-family: "Press Start 2P", monospace;
+  font-size: 0.7rem;
+  color: #8cffb9;
+  margin-bottom: 10px;
 }
 
-.page-edition-06 #map-viewport {
-  flex: 1 1 auto;
-  height: auto;
-  min-height: 0;
-}
-
-.page-edition-06 #map-inspector {
-  flex-shrink: 0;
+.blob-info-header button {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #fff;
+  cursor: pointer;
+  padding: 2px 7px;
 }
 
 /* Artistieke index: volledig zwart, kleine muis-lichtcirkel & 1 link per keer (1s) */
