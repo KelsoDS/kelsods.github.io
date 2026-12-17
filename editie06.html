@@ -30,47 +30,47 @@
 </header>
 
   <main>
-    <section id="edition-06-map" aria-label="Editie 06: De pagina is een kaart">
-      <div id="map-hud">
-  <span>MAP</span>
-  <div id="map-zoom-controls">
-    <button type="button" id="map-random-zoom-btn">ZOOM RANDOM OBSERVATIE</button>
-    <button type="button" id="map-reset-zoom-btn">UITZOOMEN</button>
+    <section class="map-view" id="map-view" aria-label="CCTV Map & Blob Tracking">
+  <!-- 1. Volledig scherm kaartbeeld -->
+  <div class="map-stage" id="map-stage">
+    <img src="beeld/Map.jpg" alt="Observatiekaart" class="map-base-img" id="map-base-img">
+
+    <!-- 2. Blob tracking laag -->
+    <div class="blob-tracking-layer" id="blob-tracking-layer">
+      <button type="button" class="track-blob" data-blob-id="typo-01" style="--bx: 24%; --by: 36%;" aria-label="Blob 01 - Typografie waarneming">
+        <span class="blob-ring"></span>
+        <span class="blob-core"></span>
+        <span class="blob-tag">BLOB_01</span>
+      </button>
+
+      <button type="button" class="track-blob" data-blob-id="typo-02" style="--bx: 58%; --by: 48%;" aria-label="Blob 02 - Typografie waarneming">
+        <span class="blob-ring"></span>
+        <span class="blob-core"></span>
+        <span class="blob-tag">BLOB_02</span>
+      </button>
+
+      <button type="button" class="track-blob" data-blob-id="typo-03" style="--bx: 74%; --by: 28%;" aria-label="Blob 03 - Typografie waarneming">
+        <span class="blob-ring"></span>
+        <span class="blob-core"></span>
+        <span class="blob-tag">BLOB_03</span>
+      </button>
+    </div>
   </div>
-  <span id="map-coord-readout">SECTIE: KADE &amp; TRAM</span>
-</div>
 
-      <div id="map-viewport">
-        <div id="map-world">
-          <!-- Schematische plattegrond van een stadswijk (geen Google Maps) -->
-          <div class="map-zone zone-water" style="left: 4%; top: 10%; width: 28%; height: 76%;">
-            <span>KADE / WATER</span>
-          </div>
-          <div class="map-zone zone-park" style="left: 64%; top: 14%; width: 30%; height: 34%;">
-            <span>PARKSTROOK</span>
-          </div>
-          <div class="map-zone zone-block" style="left: 38%; top: 14%; width: 20%; height: 28%;">
-            <span>BLOK NOORD</span>
-          </div>
-          <div class="map-zone zone-block" style="left: 38%; top: 54%; width: 20%; height: 30%;">
-            <span>BLOK ZUID</span>
-          </div>
-          <div class="map-road road-h" style="left: 0; top: 47%; width: 100%; height: 18px;"></div>
-          <div class="map-road road-v" style="left: 34%; top: 0; width: 18px; height: 100%;"></div>
-          <div class="map-road road-v" style="left: 61%; top: 0; width: 14px; height: 100%;"></div>
+  <!-- 3. CCTV POV overlay (beweegt met muis, blokkeert kliks niet) -->
+  <div class="cctv-pov-layer" id="cctv-pov-layer" aria-hidden="true">
+    <img src="beeld/cctv.png" alt="" class="cctv-pov-img" id="cctv-pov-img">
+  </div>
 
-          <svg id="map-route-svg" viewBox="0 0 1600 1100" preserveAspectRatio="none">
-            <polyline id="map-route-line" points="" fill="none" />
-          </svg>
-
-          <div id="map-pins-layer"></div>
-        </div>
-      </div>
-
-      <aside id="map-inspector" aria-live="polite">
-        <div id="map-inspector-meta">KLIK OP EEN PUNT OP DE KAART</div>
-        <div id="map-inspector-text">Sleep over de kaart of gebruik de pijltjestoetsen om erdoor te bewegen.</div>
-      </aside>
+  <!-- 4. Info-paneel met typografie-info bij klik op een blob -->
+  <aside class="blob-info-panel hidden" id="blob-info-panel" aria-live="polite">
+    <div class="blob-info-header">
+      <span id="blob-info-code">BLOB_01</span>
+      <button type="button" id="close-blob-info" aria-label="Sluit informatie">✕</button>
+    </div>
+    <h3 id="blob-info-title">Typografie observatie</h3>
+    <p id="blob-info-text"></p>
+  </aside>
     </section>
   </main>
 
