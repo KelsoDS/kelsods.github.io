@@ -1312,7 +1312,7 @@ body.bb-surveillance.site-hour-night .night-dimmed {
   grid-template-columns: repeat(var(--grid-cols, 2), auto);
   grid-auto-rows: 90vh;
   column-gap: 8px; 
-  row-gap: 0px;
+  row-gap: 8px;
   padding: 0;
   margin: 0;
   align-items: center;
@@ -1338,7 +1338,7 @@ body.bb-surveillance.site-hour-night .night-dimmed {
 
 .photo-infinite-card img {
   display: block;
-  height: 90vh;
+  height: 75vh;
   width: auto;
   max-width: none;
   flex-shrink: 0;
