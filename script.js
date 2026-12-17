@@ -1538,11 +1538,10 @@ function parseObservationHour(timeStr, fallbackIndex) {
   });
 })();
 
-(function initPhotoGallery() {
+(function initArtboardPhotoGallery() {
   const container = document.querySelector("[data-photo-gallery]");
-  const sourceGrid = document.getElementById("gallery-grid");
-  const targetGrid = document.getElementById("photo-infinite-grid");
-  if (!container || !sourceGrid || !targetGrid) return;
+  const grid = document.getElementById("photo-infinite-grid");
+  if (!container || !grid) return;
 
   const cols = 4;
 
@@ -1568,7 +1567,6 @@ function parseObservationHour(timeStr, fallbackIndex) {
   let maxX = 0;
   let minY = 0;
   let maxY = 0;
-  let lastSignature = "";
 
   const photoModal = document.getElementById("photo-modal");
   const modalImg = document.getElementById("modal-img");
@@ -1615,35 +1613,6 @@ function parseObservationHour(timeStr, fallbackIndex) {
     }
   });
 
-  function collectSourcePhotos() {
-    const imgs = Array.from(sourceGrid.querySelectorAll("img"));
-    const fromGrid = imgs
-      .map(function (img, idx) {
-        const src = img.getAttribute("src") || img.currentSrc || "";
-        const clickable = img.closest("button, a, [role='button'], .gallery-card, figure") || img;
-        return {
-          src: src.trim(),
-          alt: img.getAttribute("alt") || `Artboard ${idx + 1}`,
-          clickable: clickable
-        };
-      })
-      .filter(function (item) {
-        return Boolean(item.src);
-      });
-
-    if (fromGrid.length > 0) {
-      return fromGrid;
-    }
-
-    return ARTBOARD_PHOTOS.map(function (src, idx) {
-      return {
-        src: src,
-        alt: `Artboard ${idx + 1}`,
-        clickable: null
-      };
-    });
-  }
-
   function clamp(val, min, max) {
     return Math.min(max, Math.max(min, val));
   }
@@ -1651,8 +1620,8 @@ function parseObservationHour(timeStr, fallbackIndex) {
   function updateBounds() {
     const viewW = Math.max(1, container.clientWidth || window.innerWidth);
     const viewH = Math.max(1, container.clientHeight || window.innerHeight);
-    const gridW = targetGrid.scrollWidth;
-    const gridH = targetGrid.scrollHeight;
+    const gridW = grid.scrollWidth;
+    const gridH = grid.scrollHeight;
 
     if (gridW <= 0 || gridH <= 0) {
       minX = 0;
@@ -1669,40 +1638,31 @@ function parseObservationHour(timeStr, fallbackIndex) {
     maxY = gridH > viewH ? 0 : (viewH - gridH) * 0.5;
   }
 
-  function rebuildTiles(force) {
-    const photos = collectSourcePhotos();
-    const signature = photos.map((p) => p.src).join("|");
-    if (!force && signature === lastSignature && targetGrid.children.length > 0) {
+  function renderArtboards() {
+    if (grid.dataset.artboardsRendered === "1") {
       updateBounds();
       return;
     }
-    lastSignature = signature;
-
-    if (!photos.length) {
-      targetGrid.innerHTML = "";
-      updateBounds();
-      return;
-    }
+    grid.dataset.artboardsRendered = "1";
+    grid.style.setProperty("--grid-cols", String(cols));
+    grid.innerHTML = "";
 
     const fragment = document.createDocumentFragment();
 
-    photos.forEach(function (sourceItem, i) {
+    ARTBOARD_PHOTOS.forEach(function (src, idx) {
+      const altText = `Artboard ${idx + 1}`;
       const figure = document.createElement("figure");
       figure.className = "photo-infinite-card";
       figure.style.cursor = "pointer";
 
       const img = document.createElement("img");
-      img.alt = sourceItem.alt;
+      img.alt = altText;
       img.loading = "eager";
 
-      // Probeert eerst exacte src; faalt dit, dan encodeURI als backup
-      img.addEventListener("error", function onImgError() {
-        if (!img.dataset.triedEncode) {
-          img.dataset.triedEncode = "1";
-          img.src = encodeURI(sourceItem.src);
-        } else {
-          img.removeEventListener("error", onImgError);
-          console.warn("Kon afbeelding niet laden:", sourceItem.src);
+      img.addEventListener("error", function () {
+        if (!img.dataset.encoded) {
+          img.dataset.encoded = "1";
+          img.src = encodeURI(src);
         }
       });
 
@@ -1710,50 +1670,30 @@ function parseObservationHour(timeStr, fallbackIndex) {
         requestAnimationFrame(updateBounds);
       });
 
-      img.src = sourceItem.src;
+      img.src = src;
       figure.appendChild(img);
 
       figure.addEventListener("click", function (e) {
         e.stopPropagation();
-        openPhotoLightbox(img.currentSrc || img.src, sourceItem.alt);
-        if (sourceItem.clickable && sourceItem.clickable !== img) {
-          sourceItem.clickable.click();
-        }
+        openPhotoLightbox(img.currentSrc || img.src, altText);
       });
 
       fragment.appendChild(figure);
     });
 
-    targetGrid.style.setProperty("--grid-cols", String(cols));
-    targetGrid.innerHTML = "";
-    targetGrid.appendChild(fragment);
-
+    grid.appendChild(fragment);
     requestAnimationFrame(updateBounds);
   }
 
-  const observer = new MutationObserver(function () {
-    rebuildTiles(false);
-  });
-
-  observer.observe(sourceGrid, {
-    childList: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ["src"]
-  });
-
-  rebuildTiles(true);
-  window.addEventListener("DOMContentLoaded", function () {
-    rebuildTiles(true);
-  });
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", renderArtboards);
+  } else {
+    renderArtboards();
+  }
   window.addEventListener("load", function () {
-    rebuildTiles(true);
+    renderArtboards();
     updateBounds();
   });
-  setTimeout(function () {
-    rebuildTiles(true);
-    updateBounds();
-  }, 500);
 
   window.addEventListener("mousemove", function (e) {
     if (isPhotoModalOpen()) return;
@@ -1779,7 +1719,7 @@ function parseObservationHour(timeStr, fallbackIndex) {
     const clampedX = clamp(x, minX, maxX);
     const clampedY = clamp(y, minY, maxY);
 
-    targetGrid.style.transform = `translate3d(${clampedX.toFixed(1)}px, ${clampedY.toFixed(1)}px, 0px)`;
+    grid.style.transform = `translate3d(${clampedX.toFixed(1)}px, ${clampedY.toFixed(1)}px, 0px)`;
     requestAnimationFrame(animate);
   }
 
