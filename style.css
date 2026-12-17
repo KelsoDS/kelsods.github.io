@@ -771,8 +771,8 @@ model-viewer.edition05-pole-3d {
   width: 90vw;
   height: 90vh;
   max-width: none;
-  object-fit: fill;
-  /* Blijft altijd op vaste grootte; verschuift enkel met de muis */
+  object-fit: cover;
+  /* Alleen muis-panning; géén schaling bij inzoomen zodat je geen zoom-verschil aan de CCTV ziet */
   transform: translate(-50%, -50%) translate3d(0px, 0px, 0px);
   will-change: transform;
   user-select: none;
