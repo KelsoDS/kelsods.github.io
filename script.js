@@ -1080,349 +1080,114 @@ document.addEventListener("DOMContentLoaded", function () {
 })();
 
 // Editie 06: De pagina is een kaart (random zoom + chronologisch bladeren met pijltjes)
-(function initEdition06Map() {
-  const section = document.getElementById("edition-06-map");
-  const viewport = document.getElementById("map-viewport");
-  const world = document.getElementById("map-world");
-  const pinsLayer = document.getElementById("map-pins-layer");
-  const routeLine = document.getElementById("map-route-line");
-  const readoutEl = document.getElementById("map-coord-readout");
-  const inspectorMeta = document.getElementById("map-inspector-meta");
-  const inspectorText = document.getElementById("map-inspector-text");
-  const randomZoomBtn = document.getElementById("map-random-zoom-btn");
-  const resetZoomBtn = document.getElementById("map-reset-zoom-btn");
+(function initMapBlobAndCctv() {
+  const mapView = document.getElementById("map-view");
+  const cctvImg = document.getElementById("cctv-pov-img");
+  const blobs = Array.from(document.querySelectorAll(".track-blob"));
+  const infoPanel = document.getElementById("blob-info-panel");
+  const infoCode = document.getElementById("blob-info-code");
+  const infoTitle = document.getElementById("blob-info-title");
+  const infoText = document.getElementById("blob-info-text");
+  const closeInfoBtn = document.getElementById("close-blob-info");
 
-  if (!section || !viewport || !world || !pinsLayer || !routeLine) return;
+  if (!mapView || !cctvImg) return;
 
-  const WORLD_W = 1600;
-  const WORLD_H = 1100;
-  const ZOOMED_SCALE = 1.65;
-
-  const fallbackNodes = [
-    { day: "MON 5 OCT", time: "2AM", text: "MAN STANDING STILL IN THE RAIN WITHOUT UMBRELLA", x: 240, y: 520, zone: "KADE & REGENKRUISING" },
-    { day: "TUE 6 OCT", time: "11PM", text: "NEON SIGN FLICKERING ABOVE EMPTY TRAM STOP", x: 545, y: 517, zone: "TRAMKRUISING" },
-    { day: "WED 7 OCT", time: "8AM", text: "WARM BAKERY STEAM CROSSING COLD PAVEMENT", x: 740, y: 260, zone: "BLOK NOORD" },
-    { day: "THU 8 OCT", time: "4PM", text: "SHADOWS STRETCHING ACROSS PARK PATH", x: 1180, y: 340, zone: "PARKSTROOK" },
-    { day: "FRI 9 OCT", time: "9PM", text: "LATE CYCLIST BELL ECHOING BETWEEN BRICK WALLS", x: 760, y: 760, zone: "BLOK ZUID" }
-  ];
-
-  const zoneSpots = [
-    { x: 240, y: 520, zone: "KADE & REGENKRUISING" },
-    { x: 545, y: 517, zone: "TRAMKRUISING" },
-    { x: 740, y: 260, zone: "BLOK NOORD" },
-    { x: 1180, y: 340, zone: "PARKSTROOK" },
-    { x: 760, y: 760, zone: "BLOK ZUID" },
-    { x: 310, y: 320, zone: "KADE NOORD" },
-    { x: 920, y: 240, zone: "NOORDPAS" },
-    { x: 1260, y: 680, zone: "OOSTKANT" },
-    { x: 520, y: 860, zone: "ZUIDKRUISING" }
-  ];
-
-  function parseTimeToMinutes(timeStr) {
-    if (!timeStr) return 12 * 60;
-    const clean = timeStr.trim().toUpperCase();
-
-    const amPm = clean.match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)$/);
-    if (amPm) {
-      let hours = parseInt(amPm[1], 10) % 12;
-      const mins = amPm[2] ? parseInt(amPm[2], 10) : 0;
-      if (amPm[3] === "PM") hours += 12;
-      return hours * 60 + mins;
+  // Vul hier de exacte teksten/waarden van je typografiepagina in per blob
+  const TYPOGRAPHY_BLOB_DATA = {
+    "typo-01": {
+      code: "BLOB_01 // ZONE NOORD",
+      title: "Typografie — Signatuur & Lettervorm",
+      text: "Plaats hier de tekst en typografische kenmerken uit je typografiepagina voor punt 01 (bijv. lettertype, regelafstand, ritme en visuele waarneming)."
+    },
+    "typo-02": {
+      code: "BLOB_02 // KRUISPUNT",
+      title: "Typografie — Hiërarchie & Schaal",
+      text: "Plaats hier de tekst en typografische kenmerken uit je typografiepagina voor punt 02."
+    },
+    "typo-03": {
+      code: "BLOB_03 // SECTOR OOST",
+      title: "Typografie — Contrast & Ruimte",
+      text: "Plaats hier de tekst en typografische kenmerken uit je typografiepagina voor punt 03."
     }
+  };
 
-    const h24 = clean.match(/^(\d{1,2})(?::(\d{2}))?$/);
-    if (h24) {
-      const hours = Math.max(0, Math.min(23, parseInt(h24[1], 10)));
-      const mins = h24[2] ? Math.max(0, Math.min(59, parseInt(h24[2], 10))) : 0;
-      return hours * 60 + mins;
-    }
+  let targetRatioX = 0.5;
+  let targetRatioY = 0.5;
+  let smoothRatioX = 0.5;
+  let smoothRatioY = 0.5;
 
-    return 12 * 60;
+  function clamp(val, min, max) {
+    return Math.min(max, Math.max(min, val));
   }
 
-  function parseDayScore(dayStr, fallbackIdx) {
-    if (!dayStr) return fallbackIdx * 100000;
-    const parsedDate = Date.parse(dayStr);
-    if (!Number.isNaN(parsedDate)) return parsedDate;
+  function isInfoOpen() {
+    return Boolean(infoPanel && !infoPanel.classList.contains("hidden"));
+  }
 
-    const weekdayOrder = {
-      mon: 1, maandag: 1,
-      tue: 2, dinsdag: 2,
-      wed: 3, woensdag: 3,
-      thu: 4, donderdag: 4,
-      fri: 5, vrijdag: 5,
-      sat: 6, zaterdag: 6,
-      sun: 7, zondag: 7
+  function openBlobInfo(blobId) {
+    if (!infoPanel || !infoCode || !infoTitle || !infoText) return;
+    const data = TYPOGRAPHY_BLOB_DATA[blobId] || {
+      code: blobId.toUpperCase(),
+      title: "Typografie informatie",
+      text: "Geen specifieke typografie-tekst gekoppeld aan dit punt."
     };
-    const lower = dayStr.toLowerCase();
-    const dayNumMatch = lower.match(/\b(\d{1,2})\b/);
-    const dayNum = dayNumMatch ? parseInt(dayNumMatch[1], 10) : 0;
-
-    for (const key in weekdayOrder) {
-      if (lower.includes(key)) {
-        return (dayNum * 100 + weekdayOrder[key]) * 100000;
-      }
-    }
-    if (dayNum > 0) return dayNum * 100000;
-    return fallbackIdx * 100000;
+    infoCode.textContent = data.code;
+    infoTitle.textContent = data.title;
+    infoText.textContent = data.text;
+    infoPanel.classList.remove("hidden");
   }
 
-  function getChronologicalOrder(nodes) {
-    return nodes
-      .map(function (node, idx) {
-        return {
-          idx: idx,
-          score: parseDayScore(node.day, idx) + parseTimeToMinutes(node.time)
-        };
-      })
-      .sort(function (a, b) {
-        if (a.score !== b.score) return a.score - b.score;
-        return a.idx - b.idx;
-      })
-      .map(function (entry) {
-        return entry.idx;
-      });
+  function closeBlobInfo() {
+    if (!infoPanel) return;
+    infoPanel.classList.add("hidden");
   }
 
-  let activeNodes = fallbackNodes.slice();
-  let chronoOrder = getChronologicalOrder(activeNodes);
-  let panX = 0;
-  let panY = 0;
-  let zoomScale = 1;
-  let focusedNodeIndex = null;
-
-  function applyTransform() {
-    const vw = viewport.clientWidth;
-    const vh = viewport.clientHeight;
-    const scaledW = WORLD_W * zoomScale;
-    const scaledH = WORLD_H * zoomScale;
-
-    const minX = Math.min(0, vw - scaledW);
-    const minY = Math.min(0, vh - scaledH);
-    panX = Math.max(minX, Math.min(0, panX));
-    panY = Math.max(minY, Math.min(0, panY));
-
-    world.style.transform = `translate3d(${Math.round(panX)}px, ${Math.round(panY)}px, 0) scale(${zoomScale})`;
-
-    if (readoutEl) {
-      const centerX = (Math.abs(panX) + vw / 2) / zoomScale;
-      const centerY = (Math.abs(panY) + vh / 2) / zoomScale;
-      const zoneName = centerX < 520 ? "KADE & WATER" : centerX < 980 ? "STADSBLOKKEN & TRAM" : "PARKSTROOK";
-      const chronoPos = focusedNodeIndex !== null ? chronoOrder.indexOf(focusedNodeIndex) + 1 : 0;
-      const zoomLabel = focusedNodeIndex !== null
-        ? ` · CHRONO ${chronoPos}/${chronoOrder.length}`
-        : "";
-      readoutEl.textContent = `SECTIE: ${zoneName} · X:${Math.round(centerX)} Y:${Math.round(centerY)}${zoomLabel}`;
-    }
-  }
-
-  function focusObservationAtIndex(idx, playSound) {
-    if (!activeNodes.length) return;
-    const total = activeNodes.length;
-    const safeIdx = ((idx % total) + total) % total;
-    const node = activeNodes[safeIdx];
-
-    focusedNodeIndex = safeIdx;
-    zoomScale = ZOOMED_SCALE;
-
-    const vw = viewport.clientWidth;
-    const vh = viewport.clientHeight;
-    panX = vw / 2 - node.x * zoomScale;
-    panY = vh / 2 - node.y * zoomScale;
-    applyTransform();
-
-    const pinButtons = pinsLayer.querySelectorAll(".map-pin");
-    pinButtons.forEach(function (btn, i) {
-      btn.classList.toggle("active", i === safeIdx);
-      btn.classList.toggle("zoomed-focus", i === safeIdx);
-    });
-
-    const chronoPos = chronoOrder.indexOf(safeIdx) + 1;
-    if (inspectorMeta) {
-      inspectorMeta.textContent = [node.day, node.time, node.zone, `CHRONOLOGISCH ${chronoPos}/${total}`]
-        .filter(Boolean)
-        .join(" · ");
-    }
-    if (inspectorText) {
-      inspectorText.textContent = node.text;
-    }
-
-    if (playSound) {
-      playPinTone(safeIdx);
-    }
-  }
-
-  function stepChronological(delta) {
-    if (!chronoOrder.length) return;
-    const currentPos = focusedNodeIndex !== null ? chronoOrder.indexOf(focusedNodeIndex) : -1;
-    const basePos = currentPos >= 0 ? currentPos : 0;
-    const nextPos = ((basePos + delta) % chronoOrder.length + chronoOrder.length) % chronoOrder.length;
-    focusObservationAtIndex(chronoOrder[nextPos], true);
-  }
-
-  function resetZoomView() {
-    focusedNodeIndex = null;
-    zoomScale = 1;
-    pinsLayer.querySelectorAll(".map-pin").forEach(function (btn) {
-      btn.classList.remove("zoomed-focus");
-    });
-    applyTransform();
-  }
-
-  if (randomZoomBtn) {
-    randomZoomBtn.addEventListener("click", function (e) {
+  blobs.forEach(function (blob) {
+    blob.addEventListener("click", function (e) {
       e.stopPropagation();
-      if (!activeNodes.length) return;
-      let randomIdx = Math.floor(Math.random() * activeNodes.length);
-      if (activeNodes.length > 1 && randomIdx === focusedNodeIndex) {
-        randomIdx = (randomIdx + 1) % activeNodes.length;
-      }
-      focusObservationAtIndex(randomIdx, true);
+      const id = blob.getAttribute("data-blob-id");
+      openBlobInfo(id);
     });
+  });
+
+  if (closeInfoBtn) {
+    closeInfoBtn.addEventListener("click", closeBlobInfo);
   }
 
-  if (resetZoomBtn) {
-    resetZoomBtn.addEventListener("click", function (e) {
-      e.stopPropagation();
-      resetZoomView();
-    });
-  }
-
-  let dragging = false;
-  let activePointerId = null;
-  let lastX = 0;
-  let lastY = 0;
-
-  viewport.addEventListener("pointerdown", function (e) {
-    if (e.target.closest(".map-pin")) return;
-    dragging = true;
-    activePointerId = e.pointerId;
-    lastX = e.clientX;
-    lastY = e.clientY;
-    if (viewport.setPointerCapture) {
-      try { viewport.setPointerCapture(e.pointerId); } catch (_) {}
+  window.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && isInfoOpen()) {
+      closeBlobInfo();
     }
   });
 
-  viewport.addEventListener("pointermove", function (e) {
-    if (!dragging || e.pointerId !== activePointerId) return;
-    panX += e.clientX - lastX;
-    panY += e.clientY - lastY;
-    lastX = e.clientX;
-    lastY = e.clientY;
-    applyTransform();
+  // Muispositie over het scherm (0..1), blijft staan aan de rand zonder terugsprong
+  window.addEventListener("mousemove", function (e) {
+    if (isInfoOpen()) return;
+    const w = Math.max(1, window.innerWidth);
+    const h = Math.max(1, window.innerHeight);
+    targetRatioX = clamp(e.clientX / w, 0, 1);
+    targetRatioY = clamp(e.clientY / h, 0, 1);
   });
 
-  function stopDragging(e) {
-    if (!dragging) return;
-    if (e && activePointerId !== null && e.pointerId !== activePointerId) return;
-    dragging = false;
-    activePointerId = null;
-  }
-
-  viewport.addEventListener("pointerup", stopDragging);
-  viewport.addEventListener("pointercancel", stopDragging);
-
-  document.addEventListener("keydown", function (e) {
-    const isEdition06 = document.body.classList.contains("page-edition-06") || section.offsetParent !== null;
-    if (!isEdition06) return;
-
-    if (focusedNodeIndex !== null && activeNodes.length > 0) {
-      if (e.key === "ArrowRight" || e.key === "ArrowDown") {
-        e.preventDefault();
-        stepChronological(1);
-        return;
-      }
-      if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
-        e.preventDefault();
-        stepChronological(-1);
-        return;
-      }
-      if (e.key === "Escape") {
-        e.preventDefault();
-        resetZoomView();
-        return;
-      }
+  function updateCctvTransform() {
+    if (!isInfoOpen()) {
+      const ease = 0.08;
+      smoothRatioX += (targetRatioX - smoothRatioX) * ease;
+      smoothRatioY += (targetRatioY - smoothRatioY) * ease;
     }
 
-    const step = 80;
-    if (e.key === "ArrowLeft") { e.preventDefault(); panX += step; applyTransform(); }
-    else if (e.key === "ArrowRight") { e.preventDefault(); panX -= step; applyTransform(); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); panY += step; applyTransform(); }
-    else if (e.key === "ArrowDown") { e.preventDefault(); panY -= step; applyTransform(); }
-  });
+    // Maximale verschuiving binnen de 116vw x 116vh POV-laag zodat randen nooit bloot komen te liggen
+    const maxPanX = window.innerWidth * 0.08;
+    const maxPanY = window.innerHeight * 0.08;
 
-  function playPinTone(idx) {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    try {
-      const ctx = new AudioCtx();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(220 + idx * 45, ctx.currentTime);
-      gain.gain.setValueAtTime(0.03, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.22);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.23);
-      setTimeout(function () { ctx.close().catch(function () {}); }, 260);
-    } catch (_) {}
+    const offsetX = clamp((0.5 - smoothRatioX) * 2 * maxPanX, -maxPanX, maxPanX);
+    const offsetY = clamp((0.5 - smoothRatioY) * 2 * maxPanY, -maxPanY, maxPanY);
+
+    cctvImg.style.transform = `translate(-50%, -50%) translate3d(${offsetX.toFixed(1)}px, ${offsetY.toFixed(1)}px, 0px)`;
+    requestAnimationFrame(updateCctvTransform);
   }
 
-  function renderMapNodes(nodes) {
-    activeNodes = nodes;
-    chronoOrder = getChronologicalOrder(activeNodes);
-    focusedNodeIndex = null;
-    pinsLayer.innerHTML = "";
-    const points = [];
-
-    nodes.forEach(function (node, idx) {
-      points.push(`${node.x},${node.y}`);
-
-      const pin = document.createElement("button");
-      pin.type = "button";
-      pin.className = "map-pin";
-      pin.style.left = node.x + "px";
-      pin.style.top = node.y + "px";
-      const pinLabel = node.time ? `${String(idx + 1).padStart(2, "0")} · ${node.time}` : String(idx + 1).padStart(2, "0");
-      pin.textContent = pinLabel;
-
-      pin.addEventListener("click", function (e) {
-        e.stopPropagation();
-        focusObservationAtIndex(idx, true);
-      });
-
-      pinsLayer.appendChild(pin);
-    });
-
-    routeLine.setAttribute("points", points.join(" "));
-  }
-
-  loadTypographyObservationsForEditions().then(function (obsList) {
-    if (obsList.length > 0) {
-      const mappedNodes = obsList.map(function (obs, idx) {
-        const spot = zoneSpots[idx % zoneSpots.length];
-        const offsetCycle = Math.floor(idx / zoneSpots.length);
-        return {
-          day: obs.day,
-          time: obs.time,
-          text: obs.text,
-          x: Math.max(120, Math.min(WORLD_W - 140, spot.x + offsetCycle * 65)),
-          y: Math.max(120, Math.min(WORLD_H - 120, spot.y + ((offsetCycle % 2 === 0 ? 1 : -1) * 55))),
-          zone: spot.zone
-        };
-      });
-      renderMapNodes(mappedNodes);
-    } else {
-      renderMapNodes(fallbackNodes);
-    }
-    applyTransform();
-  });
-
-  window.addEventListener("resize", applyTransform);
-  applyTransform();
+  requestAnimationFrame(updateCctvTransform);
 })();
 
 // Gedeelde helper: haalt observaties uit de typografie-opslag (en optioneel data.json)
