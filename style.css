@@ -769,11 +769,11 @@ model-viewer.edition05-pole-3d {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 90vw;
-  height: 90vh;
+  width: 120vw;
+  height: 120vh;
   max-width: none;
   object-fit: fill;
-  transform: translate(-50%, -50%) translate3d(0px, 0px, 0px);
+  transform: translate(-50%, -50%) translate3d(0px, 0px, 0px) scale(var(--cctv-scale, 1));
   will-change: transform;
   user-select: none;
 }
