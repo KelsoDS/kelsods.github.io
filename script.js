@@ -1546,18 +1546,8 @@ function parseObservationHour(timeStr, fallbackIndex) {
 
   const cols = 4;
 
-  let normX = 0;
-  let normY = 0;
-  let currentX = 0;
-  let currentY = 0;
-  let minX = 0;
-  let maxX = 0;
-  let minY = 0;
-  let maxY = 0;
-  let hasInitializedPosition = false;
-  let lastSignature = "";
-
-  const FALLBACK_BEELD_PHOTOS = [
+  // Jouw 10 bestanden in de map "beeld/"
+  const ARTBOARD_PHOTOS = [
     "beeld/Artboard 1.png",
     "beeld/Artboard 2.png",
     "beeld/Artboard 3.png",
@@ -1569,6 +1559,19 @@ function parseObservationHour(timeStr, fallbackIndex) {
     "beeld/Artboard 9.png",
     "beeld/Artboard 10.png"
   ];
+
+  // ratioX en ratioY lopen van 0.0 tot 1.0 op basis van de muispositie
+  // Standaard op 0.5 (midden), en blijven exact staan waar de muis naartoe gaat
+  let targetRatioX = 0.5;
+  let targetRatioY = 0.5;
+  let smoothRatioX = 0.5;
+  let smoothRatioY = 0.5;
+
+  let minX = 0;
+  let maxX = 0;
+  let minY = 0;
+  let maxY = 0;
+  let lastSignature = "";
 
   const photoModal = document.getElementById("photo-modal");
   const modalImg = document.getElementById("modal-img");
@@ -1623,7 +1626,7 @@ function parseObservationHour(timeStr, fallbackIndex) {
         const clickable = img.closest("button, a, [role='button'], .gallery-card, figure") || img;
         return {
           src: src.trim(),
-          alt: img.getAttribute("alt") || `Observatiefoto ${idx + 1}`,
+          alt: img.getAttribute("alt") || `Artboard ${idx + 1}`,
           clickable: clickable
         };
       })
@@ -1635,10 +1638,10 @@ function parseObservationHour(timeStr, fallbackIndex) {
       return fromGrid;
     }
 
-    return FALLBACK_BEELD_PHOTOS.map(function (src, idx) {
+    return ARTBOARD_PHOTOS.map(function (src, idx) {
       return {
         src: encodeURI(src),
-        alt: `Observatiefoto ${idx + 1}`,
+        alt: `Artboard ${idx + 1}`,
         clickable: null
       };
     });
@@ -1654,20 +1657,13 @@ function parseObservationHour(timeStr, fallbackIndex) {
     const gridW = targetGrid.scrollWidth;
     const gridH = targetGrid.scrollHeight;
 
-    minX = gridW > viewW ? viewW - gridW : 0;
-    maxX = gridW > viewW ? 0 : Math.max(0, viewW - gridW);
+    // Linker- en rechtergrens: stopt exact aan de rand zonder over te lopen
+    minX = gridW > viewW ? viewW - gridW : (viewW - gridW) * 0.5;
+    maxX = gridW > viewW ? 0 : (viewW - gridW) * 0.5;
 
-    minY = gridH > viewH ? viewH - gridH : 0;
-    maxY = gridH > viewH ? 0 : Math.max(0, viewH - gridH);
-
-    if (!hasInitializedPosition && (gridW > 0 || gridH > 0)) {
-      currentX = clamp(0, minX, maxX);
-      currentY = clamp(0, minY, maxY);
-      hasInitializedPosition = true;
-    } else {
-      currentX = clamp(currentX, minX, maxX);
-      currentY = clamp(currentY, minY, maxY);
-    }
+    // Boven- en ondergrens: stopt exact aan de rand zonder over te lopen
+    minY = gridH > viewH ? viewH - gridH : (viewH - gridH) * 0.5;
+    maxY = gridH > viewH ? 0 : (viewH - gridH) * 0.5;
   }
 
   function rebuildTiles() {
@@ -1692,7 +1688,7 @@ function parseObservationHour(timeStr, fallbackIndex) {
       const img = document.createElement("img");
       img.src = sourceItem.src;
       img.alt = sourceItem.alt;
-      img.loading = i < 4 ? "eager" : "lazy";
+      img.loading = "eager";
       img.addEventListener("load", function () {
         requestAnimationFrame(updateBounds);
       });
@@ -1738,17 +1734,13 @@ function parseObservationHour(timeStr, fallbackIndex) {
     updateBounds();
   }, 400);
 
-  container.addEventListener("mousemove", function (e) {
-    const rect = container.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / Math.max(1, rect.width);
-    const y = (e.clientY - rect.top) / Math.max(1, rect.height);
-    normX = (x - 0.5) * 2;
-    normY = (y - 0.5) * 2;
-  });
-
-  container.addEventListener("mouseleave", function () {
-    normX = 0;
-    normY = 0;
+  // Gebruik window-mousemove zodat de rand van het scherm exact 0.0 of 1.0 bereikt
+  window.addEventListener("mousemove", function (e) {
+    if (isPhotoModalOpen()) return;
+    const viewW = Math.max(1, window.innerWidth);
+    const viewH = Math.max(1, window.innerHeight);
+    targetRatioX = clamp(e.clientX / viewW, 0, 1);
+    targetRatioY = clamp(e.clientY / viewH, 0, 1);
   });
 
   function animate() {
@@ -1757,15 +1749,19 @@ function parseObservationHour(timeStr, fallbackIndex) {
       return;
     }
 
-    const deadZone = 0.14;
-    const moveX = Math.abs(normX) > deadZone ? normX : 0;
-    const moveY = Math.abs(normY) > deadZone ? normY : 0;
+    // Vloeiende demping zonder terugspringen wanneer de muis stilstaat of de rand raakt
+    const ease = 0.08;
+    smoothRatioX += (targetRatioX - smoothRatioX) * ease;
+    smoothRatioY += (targetRatioY - smoothRatioY) * ease;
 
-    const speed = 10;
-    currentX = clamp(currentX - moveX * speed, minX, maxX);
-    currentY = clamp(currentY - moveY * speed, minY, maxY);
+    // Bij ratio 0 staat het raster aan de linkerkant (maxX), bij ratio 1 aan de rechterkant (minX)
+    const x = maxX + (minX - maxX) * smoothRatioX;
+    const y = maxY + (minY - maxY) * smoothRatioY;
 
-    targetGrid.style.transform = `translate3d(${currentX.toFixed(1)}px, ${currentY.toFixed(1)}px, 0px)`;
+    const clampedX = clamp(x, minX, maxX);
+    const clampedY = clamp(y, minY, maxY);
+
+    targetGrid.style.transform = `translate3d(${clampedX.toFixed(1)}px, ${clampedY.toFixed(1)}px, 0px)`;
     requestAnimationFrame(animate);
   }
 
