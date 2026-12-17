@@ -1095,19 +1095,54 @@ document.addEventListener("DOMContentLoaded", function () {
   // Vul hier de exacte teksten/waarden van je typografiepagina in per blob
   const TYPOGRAPHY_BLOB_DATA = {
     "typo-01": {
-      code: "BLOB_01 // ZONE NOORD",
-      title: "Typografie — Signatuur & Lettervorm",
-      text: "Plaats hier de tekst en typografische kenmerken uit je typografiepagina voor punt 01 (bijv. lettertype, regelafstand, ritme en visuele waarneming)."
+      code: "THU 8 OCT — 3AM",
+      title: "GROUP OF PEOPLE YELLING",
+      text: "THU 8 OCT · 3AM — straatgeluid & spoor: group of people yelling"
     },
     "typo-02": {
-      code: "BLOB_02 // KRUISPUNT",
-      title: "Typografie — Hiërarchie & Schaal",
-      text: "Plaats hier de tekst en typografische kenmerken uit je typografiepagina voor punt 02."
+      code: "THU 15 OCT — 12:30PM",
+      title: "POLICE CAR WITH SIRENS ON",
+      text: "THU 15 OCT · 12:30PM — straatgeluid & spoor: police car with sirens on"
     },
     "typo-03": {
-      code: "BLOB_03 // SECTOR OOST",
-      title: "Typografie — Contrast & Ruimte",
-      text: "Plaats hier de tekst en typografische kenmerken uit je typografiepagina voor punt 03."
+      code: "THU 22 OCT — 8:45PM",
+      title: "KIDS BEING LOUD AND OBNOXIOUS",
+      text: "THU 22 OCT · 8:45PM — straatgeluid & spoor: kids being loud and obnoxious"
+    },
+     "typo-04": {
+      code: "THU 29 OCT — 4AM",
+      title: "KIDS BEING LOUD AND OBNOXIOUS",
+      text: "THU 22 OCT · 8:45PM — straatgeluid & spoor: kids being loud and obnoxious"
+    },
+     "typo-05": {
+      code: "THU 22 OCT — 8:45PM",
+      title: "DRUNK PEOPLE YELLING IN THE STREET",
+      text: "THU 29 OCT · 4AM — straatgeluid & spoor: drunk people yelling in the street"
+    },
+     "typo-06": {
+      code: "THU 5 NOV — 2AM",
+      title: "2 PEOPLE ARGUING WAY TOO LOUD",
+      text: "THU 5 NOV · 2AM — straatgeluid & spoor: 2 people arguing way too loud"
+    },
+     "typo-07": {
+      code: "THU 12 NOV — 11:30PM",
+      title: "NEIGHBORS BEING REALLY LOUD",
+      text: "THU 12 NOV · 11:30PM — straatgeluid & spoor: neighbors being really loud"
+    },
+     "typo-08": {
+      code: "THU 19 NOV — 4:50PM",
+      title: "PARENTS YELLING AT CHILD AND CHILD CRYING BACK",
+      text: "THU 19 NOV · 4:50PM — straatgeluid & spoor: parents yelling at child and child crying back"
+    },
+     "typo-09": {
+      code: "THU 26 NOV — 1AM",
+      title: "GUY WHO FELL FROM HIS BIKE",
+      text: "THU 26 NOV · 1AM — straatgeluid & spoor: guy who fell from his bike"
+    },
+    "typo-10": {
+      code: "THU 3 DEC — 5:40PM",
+      title: "2 GUYS YELLING AT EACH OTHER REALLY LOUD, LIKE A STAND-OFF",
+      text: "THU 3 DEC · 5:40PM — straatgeluid & spoor: 2 guys yelling at each other really loud, like a stand-off"
     }
   };
 
