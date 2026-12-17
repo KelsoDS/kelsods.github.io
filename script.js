@@ -1144,6 +1144,13 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   };
 
+// Muispositie voor CCTV-overlay (0.0 tot 1.0, blijft staan aan de rand)
+  let targetRatioX = 0.5;
+  let targetRatioY = 0.5;
+  let smoothRatioX = 0.5;
+  let smoothRatioY = 0.5;
+
+  // Zoom en pan voor kaart + blobs (.map-stage)
   const minScale = 1;
   const maxScale = 2.6;
 
@@ -1154,6 +1161,32 @@ document.addEventListener("DOMContentLoaded", function () {
   let smoothPanX = 0;
   let smoothPanY = 0;
   let activeBlobIndex = -1;
+
+  function clamp(val, min, max) {
+    return Math.min(max, Math.max(min, val));
+  }
+
+  function isInfoOpen() {
+    return Boolean(infoPanel && !infoPanel.classList.contains("hidden"));
+  }
+
+  function openBlobInfo(blobId) {
+    if (!infoPanel || !infoCode || !infoTitle || !infoText) return;
+    const data = TYPOGRAPHY_BLOB_DATA[blobId] || {
+      code: (blobId || "BLOB").toUpperCase(),
+      title: "Typografie informatie",
+      text: "Geen typografie-tekst gekoppeld aan dit punt."
+    };
+    infoCode.textContent = data.code;
+    infoTitle.textContent = data.title;
+    infoText.textContent = data.text;
+    infoPanel.classList.remove("hidden");
+  }
+
+  function closeBlobInfo() {
+    if (!infoPanel) return;
+    infoPanel.classList.add("hidden");
+  }
 
   function clampPan(tx, ty, scale) {
     const viewW = mapView.clientWidth || window.innerWidth;
@@ -1186,7 +1219,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const viewW = mapView.clientWidth || window.innerWidth;
     const viewH = mapView.clientHeight || window.innerHeight;
 
-    // Zoom licht in op de blob als we nog op 1x staan, en centreer hem op het scherm
     if (targetScale < 1.5) {
       targetScale = 1.75;
     }
@@ -1206,17 +1238,43 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
-  // Laat klikken op een blob ook de actieve index bijwerken
   blobs.forEach(function (blob, idx) {
-    blob.addEventListener("click", function () {
+    blob.addEventListener("click", function (e) {
+      e.stopPropagation();
       activeBlobIndex = idx;
       blobs.forEach(function (el, i) {
         el.classList.toggle("is-active", i === activeBlobIndex);
       });
+      openBlobInfo(blob.getAttribute("data-blob-id"));
     });
   });
 
-  // Scrollen om in/uit te zoomen op de kaart + blobs (naar de muiscursor)
+  if (closeInfoBtn) {
+    closeInfoBtn.addEventListener("click", closeBlobInfo);
+  }
+
+  window.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && isInfoOpen()) {
+      closeBlobInfo();
+      return;
+    }
+
+    if (["ArrowRight", "ArrowDown"].includes(e.key)) {
+      e.preventDefault();
+      setActiveBlob(activeBlobIndex + 1, true);
+    } else if (["ArrowLeft", "ArrowUp"].includes(e.key)) {
+      e.preventDefault();
+      setActiveBlob(activeBlobIndex - 1, true);
+    }
+  });
+
+  window.addEventListener("mousemove", function (e) {
+    const w = Math.max(1, window.innerWidth);
+    const h = Math.max(1, window.innerHeight);
+    targetRatioX = clamp(e.clientX / w, 0, 1);
+    targetRatioY = clamp(e.clientY / h, 0, 1);
+  });
+
   mapView.addEventListener(
     "wheel",
     function (e) {
@@ -1229,7 +1287,6 @@ document.addEventListener("DOMContentLoaded", function () {
       const nextScale = clamp(targetScale * zoomFactor, minScale, maxScale);
       if (nextScale === targetScale) return;
 
-      // Houd het punt onder de muis op dezelfde schermplek tijdens het zoomen
       const worldX = (cursorX - targetPanX) / targetScale;
       const worldY = (cursorY - targetPanY) / targetScale;
 
@@ -1244,109 +1301,40 @@ document.addEventListener("DOMContentLoaded", function () {
     { passive: false }
   );
 
-  // Pijltjestoetsen om tussen de blobs te navigeren
-  window.addEventListener("keydown", function (e) {
-    if (["ArrowRight", "ArrowDown"].includes(e.key)) {
-      e.preventDefault();
-      setActiveBlob(activeBlobIndex + 1, true);
-    } else if (["ArrowLeft", "ArrowUp"].includes(e.key)) {
-      e.preventDefault();
-      setActiveBlob(activeBlobIndex - 1, true);
-    }
+  window.addEventListener("resize", function () {
+    const bounded = clampPan(targetPanX, targetPanY, targetScale);
+    targetPanX = bounded.x;
+    targetPanY = bounded.y;
   });
 
-  function updateMapZoomAndPan() {
-    const ease = 0.12;
-    smoothScale += (targetScale - smoothScale) * ease;
-    smoothPanX += (targetPanX - smoothPanX) * ease;
-    smoothPanY += (targetPanY - smoothPanY) * ease;
+  function animateMapAndCctv() {
+    // 1. Vloeiende muis-panning voor de CCTV-overlay op vaste grootte
+    const cctvEase = 0.08;
+    smoothRatioX += (targetRatioX - smoothRatioX) * cctvEase;
+    smoothRatioY += (targetRatioY - smoothRatioY) * cctvEase;
+
+    const maxCctvPanX = window.innerWidth * 0.08;
+    const maxCctvPanY = window.innerHeight * 0.08;
+
+    const cctvOffsetX = clamp((0.5 - smoothRatioX) * 2 * maxCctvPanX, -maxCctvPanX, maxCctvPanX);
+    const cctvOffsetY = clamp((0.5 - smoothRatioY) * 2 * maxCctvPanY, -maxCctvPanY, maxCctvPanY);
+
+    cctvImg.style.transform = `translate(-50%, -50%) translate3d(${cctvOffsetX.toFixed(1)}px, ${cctvOffsetY.toFixed(1)}px, 0px)`;
+
+    // 2. Vloeiende zoom en pan voor kaart + blobs (.map-stage)
+    const mapEase = 0.12;
+    smoothScale += (targetScale - smoothScale) * mapEase;
+    smoothPanX += (targetPanX - smoothPanX) * mapEase;
+    smoothPanY += (targetPanY - smoothPanY) * mapEase;
 
     mapStage.style.setProperty("--map-scale", smoothScale.toFixed(4));
     mapStage.style.setProperty("--map-tx", `${smoothPanX.toFixed(1)}px`);
     mapStage.style.setProperty("--map-ty", `${smoothPanY.toFixed(1)}px`);
 
-    requestAnimationFrame(updateMapZoomAndPan);
+    requestAnimationFrame(animateMapAndCctv);
   }
 
-  requestAnimationFrame(updateMapZoomAndPan);
-  
-  let targetRatioX = 0.5;
-  let targetRatioY = 0.5;
-  let smoothRatioX = 0.5;
-  let smoothRatioY = 0.5;
-
-  function clamp(val, min, max) {
-    return Math.min(max, Math.max(min, val));
-  }
-
-  function isInfoOpen() {
-    return Boolean(infoPanel && !infoPanel.classList.contains("hidden"));
-  }
-
-  function openBlobInfo(blobId) {
-    if (!infoPanel || !infoCode || !infoTitle || !infoText) return;
-    const data = TYPOGRAPHY_BLOB_DATA[blobId] || {
-      code: blobId.toUpperCase(),
-      title: "Typografie informatie",
-      text: "Geen specifieke typografie-tekst gekoppeld aan dit punt."
-    };
-    infoCode.textContent = data.code;
-    infoTitle.textContent = data.title;
-    infoText.textContent = data.text;
-    infoPanel.classList.remove("hidden");
-  }
-
-  function closeBlobInfo() {
-    if (!infoPanel) return;
-    infoPanel.classList.add("hidden");
-  }
-
-  blobs.forEach(function (blob) {
-    blob.addEventListener("click", function (e) {
-      e.stopPropagation();
-      const id = blob.getAttribute("data-blob-id");
-      openBlobInfo(id);
-    });
-  });
-
-  if (closeInfoBtn) {
-    closeInfoBtn.addEventListener("click", closeBlobInfo);
-  }
-
-  window.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && isInfoOpen()) {
-      closeBlobInfo();
-    }
-  });
-
-  // Muispositie over het scherm (0..1), blijft staan aan de rand zonder terugsprong
-  window.addEventListener("mousemove", function (e) {
-    if (isInfoOpen()) return;
-    const w = Math.max(1, window.innerWidth);
-    const h = Math.max(1, window.innerHeight);
-    targetRatioX = clamp(e.clientX / w, 0, 1);
-    targetRatioY = clamp(e.clientY / h, 0, 1);
-  });
-
-  function updateCctvTransform() {
-    if (!isInfoOpen()) {
-      const ease = 0.08;
-      smoothRatioX += (targetRatioX - smoothRatioX) * ease;
-      smoothRatioY += (targetRatioY - smoothRatioY) * ease;
-    }
-
-    // Maximale verschuiving binnen de 116vw x 116vh POV-laag zodat randen nooit bloot komen te liggen
-    const maxPanX = window.innerWidth * 0.08;
-    const maxPanY = window.innerHeight * 0.08;
-
-    const offsetX = clamp((0.5 - smoothRatioX) * 2 * maxPanX, -maxPanX, maxPanX);
-    const offsetY = clamp((0.5 - smoothRatioY) * 2 * maxPanY, -maxPanY, maxPanY);
-
-    cctvImg.style.transform = `translate(-50%, -50%) translate3d(${offsetX.toFixed(1)}px, ${offsetY.toFixed(1)}px, 0px)`;
-    requestAnimationFrame(updateCctvTransform);
-  }
-
-  requestAnimationFrame(updateCctvTransform);
+  requestAnimationFrame(animateMapAndCctv);
 })();
 
 // Gedeelde helper: haalt observaties uit de typografie-opslag (en optioneel data.json)
