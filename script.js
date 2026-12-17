@@ -588,6 +588,197 @@ document.addEventListener("DOMContentLoaded", function () {
   }
   });
 
+// Fotogallery
+(function initArtboardPhotoGallery() {
+  try {
+    const container = document.querySelector("[data-photo-gallery]");
+    const grid = document.getElementById("photo-infinite-grid");
+    if (!container || !grid) return;
+
+    const cols = 4;
+
+    const ARTBOARD_PHOTOS = [
+      "beeld/Artboard 1.png",
+      "beeld/Artboard 2.png",
+      "beeld/Artboard 3.png",
+      "beeld/Artboard 4.png",
+      "beeld/Artboard 5.png",
+      "beeld/Artboard 6.png",
+      "beeld/Artboard 7.png",
+      "beeld/Artboard 8.png",
+      "beeld/Artboard 9.png",
+      "beeld/Artboard 10.png"
+    ];
+
+    let targetRatioX = 0.5;
+    let targetRatioY = 0.5;
+    let smoothRatioX = 0.5;
+    let smoothRatioY = 0.5;
+
+    let minX = 0;
+    let maxX = 0;
+    let minY = 0;
+    let maxY = 0;
+
+    const photoModal = document.getElementById("photo-modal");
+    const modalImg = document.getElementById("modal-img");
+    const closePhotoModalBtn = document.getElementById("close-photo-modal");
+
+    function isPhotoModalOpen() {
+      if (!photoModal) return false;
+      return (
+        !photoModal.classList.contains("hidden") &&
+        window.getComputedStyle(photoModal).display !== "none"
+      );
+    }
+
+    function openPhotoLightbox(src, alt) {
+      if (!photoModal || !modalImg) return;
+      modalImg.src = src;
+      modalImg.alt = alt || "Vergrote observatiefoto";
+      photoModal.classList.remove("hidden");
+      photoModal.style.display = "flex";
+    }
+
+    function closePhotoLightbox() {
+      if (!photoModal || !modalImg) return;
+      photoModal.classList.add("hidden");
+      photoModal.style.display = "";
+      modalImg.src = "";
+    }
+
+    if (closePhotoModalBtn) {
+      closePhotoModalBtn.addEventListener("click", closePhotoLightbox);
+    }
+
+    if (photoModal) {
+      photoModal.addEventListener("click", function (e) {
+        if (e.target === photoModal) {
+          closePhotoLightbox();
+        }
+      });
+    }
+
+    window.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && isPhotoModalOpen()) {
+        closePhotoLightbox();
+      }
+    });
+
+    function clamp(val, min, max) {
+      return Math.min(max, Math.max(min, val));
+    }
+
+    function updateBounds() {
+      const viewW = Math.max(1, container.clientWidth || window.innerWidth);
+      const viewH = Math.max(1, container.clientHeight || window.innerHeight);
+      const gridW = grid.scrollWidth;
+      const gridH = grid.scrollHeight;
+
+      if (gridW <= 0 || gridH <= 0) {
+        minX = 0;
+        maxX = 0;
+        minY = 0;
+        maxY = 0;
+        return;
+      }
+
+      minX = gridW > viewW ? viewW - gridW : (viewW - gridW) * 0.5;
+      maxX = gridW > viewW ? 0 : (viewW - gridW) * 0.5;
+
+      minY = gridH > viewH ? viewH - gridH : (viewH - gridH) * 0.5;
+      maxY = gridH > viewH ? 0 : (viewH - gridH) * 0.5;
+    }
+
+    function renderArtboards() {
+      if (grid.dataset.artboardsRendered === "1") {
+        updateBounds();
+        return;
+      }
+      grid.dataset.artboardsRendered = "1";
+      grid.style.setProperty("--grid-cols", String(cols));
+      grid.innerHTML = "";
+
+      const fragment = document.createDocumentFragment();
+
+      ARTBOARD_PHOTOS.forEach(function (src, idx) {
+        const altText = `Artboard ${idx + 1}`;
+        const figure = document.createElement("figure");
+        figure.className = "photo-infinite-card";
+        figure.style.cursor = "pointer";
+
+        const img = document.createElement("img");
+        img.alt = altText;
+        img.loading = "eager";
+
+        img.addEventListener("error", function () {
+          if (!img.dataset.encoded) {
+            img.dataset.encoded = "1";
+            img.src = encodeURI(src);
+          }
+        });
+
+        img.addEventListener("load", function () {
+          requestAnimationFrame(updateBounds);
+        });
+
+        img.src = src;
+        figure.appendChild(img);
+
+        figure.addEventListener("click", function (e) {
+          e.stopPropagation();
+          openPhotoLightbox(img.currentSrc || img.src, altText);
+        });
+
+        fragment.appendChild(figure);
+      });
+
+      grid.appendChild(fragment);
+      requestAnimationFrame(updateBounds);
+    }
+
+    renderArtboards();
+    document.addEventListener("DOMContentLoaded", renderArtboards);
+    window.addEventListener("load", function () {
+      renderArtboards();
+      updateBounds();
+    });
+
+    window.addEventListener("mousemove", function (e) {
+      if (isPhotoModalOpen()) return;
+      const viewW = Math.max(1, window.innerWidth);
+      const viewH = Math.max(1, window.innerHeight);
+      targetRatioX = clamp(e.clientX / viewW, 0, 1);
+      targetRatioY = clamp(e.clientY / viewH, 0, 1);
+    });
+
+    function animate() {
+      if (isPhotoModalOpen()) {
+        requestAnimationFrame(animate);
+        return;
+      }
+
+      const ease = 0.08;
+      smoothRatioX += (targetRatioX - smoothRatioX) * ease;
+      smoothRatioY += (targetRatioY - smoothRatioY) * ease;
+
+      const x = maxX + (minX - maxX) * smoothRatioX;
+      const y = maxY + (minY - maxY) * smoothRatioY;
+
+      const clampedX = clamp(x, minX, maxX);
+      const clampedY = clamp(y, minY, maxY);
+
+      grid.style.transform = `translate3d(${clampedX.toFixed(1)}px, ${clampedY.toFixed(1)}px, 0px)`;
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener("resize", updateBounds);
+    requestAnimationFrame(animate);
+  } catch (err) {
+    console.error("Fout bij initialiseren van fotogalerij:", err);
+  }
+})();
+
 // Editie 5 (editie05.html): vaste pagina (geen pagina-scroll), scrollen draait de 3D-paal rond zijn as, stop bij laatste tekst
 (function initEdition05SurveillanceTimeline() {
   const path = window.location.pathname.toLowerCase();
@@ -1536,195 +1727,6 @@ function parseObservationHour(timeStr, fallbackIndex) {
       }, 95);
     });
   });
-})();
-
-(function initArtboardPhotoGallery() {
-  const container = document.querySelector("[data-photo-gallery]");
-  const grid = document.getElementById("photo-infinite-grid");
-  if (!container || !grid) return;
-
-  const cols = 4;
-
-  const ARTBOARD_PHOTOS = [
-    "beeld/Artboard 1.png",
-    "beeld/Artboard 2.png",
-    "beeld/Artboard 3.png",
-    "beeld/Artboard 4.png",
-    "beeld/Artboard 5.png",
-    "beeld/Artboard 6.png",
-    "beeld/Artboard 7.png",
-    "beeld/Artboard 8.png",
-    "beeld/Artboard 9.png",
-    "beeld/Artboard 10.png"
-  ];
-
-  let targetRatioX = 0.5;
-  let targetRatioY = 0.5;
-  let smoothRatioX = 0.5;
-  let smoothRatioY = 0.5;
-
-  let minX = 0;
-  let maxX = 0;
-  let minY = 0;
-  let maxY = 0;
-
-  const photoModal = document.getElementById("photo-modal");
-  const modalImg = document.getElementById("modal-img");
-  const closePhotoModalBtn = document.getElementById("close-photo-modal");
-
-  function isPhotoModalOpen() {
-    if (!photoModal) return false;
-    return (
-      !photoModal.classList.contains("hidden") &&
-      window.getComputedStyle(photoModal).display !== "none"
-    );
-  }
-
-  function openPhotoLightbox(src, alt) {
-    if (!photoModal || !modalImg) return;
-    modalImg.src = src;
-    modalImg.alt = alt || "Vergrote observatiefoto";
-    photoModal.classList.remove("hidden");
-    photoModal.style.display = "flex";
-  }
-
-  function closePhotoLightbox() {
-    if (!photoModal || !modalImg) return;
-    photoModal.classList.add("hidden");
-    photoModal.style.display = "";
-    modalImg.src = "";
-  }
-
-  if (closePhotoModalBtn) {
-    closePhotoModalBtn.addEventListener("click", closePhotoLightbox);
-  }
-
-  if (photoModal) {
-    photoModal.addEventListener("click", function (e) {
-      if (e.target === photoModal) {
-        closePhotoLightbox();
-      }
-    });
-  }
-
-  window.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && isPhotoModalOpen()) {
-      closePhotoLightbox();
-    }
-  });
-
-  function clamp(val, min, max) {
-    return Math.min(max, Math.max(min, val));
-  }
-
-  function updateBounds() {
-    const viewW = Math.max(1, container.clientWidth || window.innerWidth);
-    const viewH = Math.max(1, container.clientHeight || window.innerHeight);
-    const gridW = grid.scrollWidth;
-    const gridH = grid.scrollHeight;
-
-    if (gridW <= 0 || gridH <= 0) {
-      minX = 0;
-      maxX = 0;
-      minY = 0;
-      maxY = 0;
-      return;
-    }
-
-    minX = gridW > viewW ? viewW - gridW : (viewW - gridW) * 0.5;
-    maxX = gridW > viewW ? 0 : (viewW - gridW) * 0.5;
-
-    minY = gridH > viewH ? viewH - gridH : (viewH - gridH) * 0.5;
-    maxY = gridH > viewH ? 0 : (viewH - gridH) * 0.5;
-  }
-
-  function renderArtboards() {
-    if (grid.dataset.artboardsRendered === "1") {
-      updateBounds();
-      return;
-    }
-    grid.dataset.artboardsRendered = "1";
-    grid.style.setProperty("--grid-cols", String(cols));
-    grid.innerHTML = "";
-
-    const fragment = document.createDocumentFragment();
-
-    ARTBOARD_PHOTOS.forEach(function (src, idx) {
-      const altText = `Artboard ${idx + 1}`;
-      const figure = document.createElement("figure");
-      figure.className = "photo-infinite-card";
-      figure.style.cursor = "pointer";
-
-      const img = document.createElement("img");
-      img.alt = altText;
-      img.loading = "eager";
-
-      img.addEventListener("error", function () {
-        if (!img.dataset.encoded) {
-          img.dataset.encoded = "1";
-          img.src = encodeURI(src);
-        }
-      });
-
-      img.addEventListener("load", function () {
-        requestAnimationFrame(updateBounds);
-      });
-
-      img.src = src;
-      figure.appendChild(img);
-
-      figure.addEventListener("click", function (e) {
-        e.stopPropagation();
-        openPhotoLightbox(img.currentSrc || img.src, altText);
-      });
-
-      fragment.appendChild(figure);
-    });
-
-    grid.appendChild(fragment);
-    requestAnimationFrame(updateBounds);
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", renderArtboards);
-  } else {
-    renderArtboards();
-  }
-  window.addEventListener("load", function () {
-    renderArtboards();
-    updateBounds();
-  });
-
-  window.addEventListener("mousemove", function (e) {
-    if (isPhotoModalOpen()) return;
-    const viewW = Math.max(1, window.innerWidth);
-    const viewH = Math.max(1, window.innerHeight);
-    targetRatioX = clamp(e.clientX / viewW, 0, 1);
-    targetRatioY = clamp(e.clientY / viewH, 0, 1);
-  });
-
-  function animate() {
-    if (isPhotoModalOpen()) {
-      requestAnimationFrame(animate);
-      return;
-    }
-
-    const ease = 0.08;
-    smoothRatioX += (targetRatioX - smoothRatioX) * ease;
-    smoothRatioY += (targetRatioY - smoothRatioY) * ease;
-
-    const x = maxX + (minX - maxX) * smoothRatioX;
-    const y = maxY + (minY - maxY) * smoothRatioY;
-
-    const clampedX = clamp(x, minX, maxX);
-    const clampedY = clamp(y, minY, maxY);
-
-    grid.style.transform = `translate3d(${clampedX.toFixed(1)}px, ${clampedY.toFixed(1)}px, 0px)`;
-    requestAnimationFrame(animate);
-  }
-
-  window.addEventListener("resize", updateBounds);
-  requestAnimationFrame(animate);
 })();
 
 // Hele website past gedrag aan op het lokale uur van de gebruiker (zonder klok of schakelaar)
