@@ -1371,7 +1371,7 @@ body.bb-surveillance.site-hour-night .night-dimmed {
 #photo-modal #modal-img {
   display: block;
   max-width: 90vw;
-  max-height: 82vh;
+  max-height: 70vh;
   width: auto;
   height: auto;
   object-fit: contain;
