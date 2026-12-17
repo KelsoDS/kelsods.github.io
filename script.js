@@ -595,7 +595,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const grid = document.getElementById("photo-infinite-grid");
     if (!container || !grid) return;
 
-    const cols = 2;
+    const cols = 5;
 
     const ARTBOARD_PHOTOS = [
       "beeld/Artboard 1.png",
