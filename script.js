@@ -1351,7 +1351,6 @@ function updateCctvTransform() {
     cctvImg.style.transform = `translate(-50%, -50%) translate3d(${offsetX.toFixed(1)}px, ${offsetY.toFixed(1)}px, 0px) scale(var(--cctv-scale, 1))`;
 
     requestAnimationFrame(updateCctvTransform);
-  }
 })();
 
 // Gedeelde helper: haalt observaties uit de typografie-opslag (en optioneel data.json)
