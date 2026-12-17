@@ -607,7 +607,9 @@ document.addEventListener("DOMContentLoaded", function () {
       "beeld/Artboard 7.png",
       "beeld/Artboard 8.png",
       "beeld/Artboard 9.png",
-      "beeld/Artboard 10.png"
+      "beeld/Artboard 10.png",
+      "beeld/Artboard 11.png",
+      "beeld/Artboard 12.png"
     ];
 
     let targetRatioX = 0.5;
