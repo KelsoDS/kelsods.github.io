@@ -756,8 +756,8 @@ model-viewer.edition05-pole-3d {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 116vw;
-  height: 116vh;
+  width: 90vw;
+  height: 90vh;
   max-width: none;
   object-fit: fill;
   transform: translate(-50%, -50%) translate3d(0px, 0px, 0px);
