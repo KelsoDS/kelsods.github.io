@@ -1283,7 +1283,7 @@ body.bb-surveillance.site-hour-night .night-dimmed {
   left: 0;
   display: grid;
   grid-template-columns: repeat(var(--grid-cols, 2), auto);
-  grid-auto-rows: 90vh;
+  grid-auto-rows: 70vh;
   column-gap: 8px; 
   row-gap: 8px;
   padding: 0;
