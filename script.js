@@ -1083,8 +1083,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
 // Editie 06: De pagina is een kaart (random zoom + chronologisch bladeren met pijltjes)
 (function initMapBlobAndCctv() {
-  const mapStage = document.getElementById("map-stage");
   const mapView = document.getElementById("map-view");
+  const mapStage = document.getElementById("map-stage");
   const cctvImg = document.getElementById("cctv-pov-img");
   const blobs = Array.from(document.querySelectorAll(".track-blob"));
   const infoPanel = document.getElementById("blob-info-panel");
@@ -1144,13 +1144,11 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   };
 
-// Muispositie voor CCTV-overlay (0.0 tot 1.0, blijft staan aan de rand)
-  let targetRatioX = 0.5;
+let targetRatioX = 0.5;
   let targetRatioY = 0.5;
   let smoothRatioX = 0.5;
   let smoothRatioY = 0.5;
 
-  // Zoom en pan voor kaart + blobs (.map-stage)
   const minScale = 1;
   const maxScale = 2.6;
 
@@ -1308,7 +1306,7 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   function animateMapAndCctv() {
-    // 1. Vloeiende muis-panning voor de CCTV-overlay op vaste grootte
+    // CCTV-overlay: beweegt enkel met de muis op vaste grootte (geen zoom-verschil)
     const cctvEase = 0.08;
     smoothRatioX += (targetRatioX - smoothRatioX) * cctvEase;
     smoothRatioY += (targetRatioY - smoothRatioY) * cctvEase;
@@ -1321,7 +1319,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     cctvImg.style.transform = `translate(-50%, -50%) translate3d(${cctvOffsetX.toFixed(1)}px, ${cctvOffsetY.toFixed(1)}px, 0px)`;
 
-    // 2. Vloeiende zoom en pan voor kaart + blobs (.map-stage)
+    // Kaart + blobs: zoomen en pannen onder de camera
     const mapEase = 0.12;
     smoothScale += (targetScale - smoothScale) * mapEase;
     smoothPanX += (targetPanX - smoothPanX) * mapEase;
