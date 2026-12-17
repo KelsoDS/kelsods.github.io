@@ -1328,25 +1328,30 @@ document.addEventListener("DOMContentLoaded", function () {
     targetRatioY = clamp(e.clientY / h, 0, 1);
   });
 
-  function updateCctvTransform() {
+function updateCctvTransform() {
     if (!isInfoOpen()) {
       const ease = 0.08;
       smoothRatioX += (targetRatioX - smoothRatioX) * ease;
       smoothRatioY += (targetRatioY - smoothRatioY) * ease;
     }
 
-    // Maximale verschuiving binnen de 116vw x 116vh POV-laag zodat randen nooit bloot komen te liggen
-    const maxPanX = window.innerWidth * 0.08;
-    const maxPanY = window.innerHeight * 0.08;
+    const scale = typeof smoothScale === "number" ? smoothScale : 1;
+
+    // Houd de geschaalde 120vw x 120vh overlay netjes over het scherm
+    const extraW = Math.max(0, window.innerWidth * 1.2 * scale - window.innerWidth);
+    const extraH = Math.max(0, window.innerHeight * 1.2 * scale - window.innerHeight);
+
+    const maxPanX = extraW * 0.45;
+    const maxPanY = extraH * 0.45;
 
     const offsetX = clamp((0.5 - smoothRatioX) * 2 * maxPanX, -maxPanX, maxPanX);
     const offsetY = clamp((0.5 - smoothRatioY) * 2 * maxPanY, -maxPanY, maxPanY);
 
-    cctvImg.style.transform = `translate(-50%, -50%) translate3d(${offsetX.toFixed(1)}px, ${offsetY.toFixed(1)}px, 0px)`;
+    cctvImg.style.setProperty("--cctv-scale", scale.toFixed(4));
+    cctvImg.style.transform = `translate(-50%, -50%) translate3d(${offsetX.toFixed(1)}px, ${offsetY.toFixed(1)}px, 0px) scale(var(--cctv-scale, 1))`;
+
     requestAnimationFrame(updateCctvTransform);
   }
-
-  requestAnimationFrame(updateCctvTransform);
 })();
 
 // Gedeelde helper: haalt observaties uit de typografie-opslag (en optioneel data.json)
