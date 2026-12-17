@@ -1538,16 +1538,13 @@ function parseObservationHour(timeStr, fallbackIndex) {
   });
 })();
 
-(function initPhotoGallery() {
+(function initInfinitePhotoGallery() {
   const container = document.querySelector("[data-photo-gallery]");
-  const sourceGrid = document.getElementById("gallery-grid");
-  const targetGrid = document.getElementById("photo-infinite-grid");
-  if (!container || !sourceGrid || !targetGrid) return;
+  const grid = document.getElementById("photo-infinite-grid");
+  if (!container || !grid) return;
 
-  const cols = 4;
-
-  // Jouw 10 bestanden in de map "beeld/"
-  const ARTBOARD_PHOTOS = [
+  // Vervang of vul aan met jouw eigen fotopaden
+  const PHOTO_ITEMS = [
     "beeld/Artboard 1.png",
     "beeld/Artboard 2.png",
     "beeld/Artboard 3.png",
@@ -1560,211 +1557,83 @@ function parseObservationHour(timeStr, fallbackIndex) {
     "beeld/Artboard 10.png"
   ];
 
-  // ratioX en ratioY lopen van 0.0 tot 1.0 op basis van de muispositie
-  // Standaard op 0.5 (midden), en blijven exact staan waar de muis naartoe gaat
-  let targetRatioX = 0.5;
-  let targetRatioY = 0.5;
-  let smoothRatioX = 0.5;
-  let smoothRatioY = 0.5;
-
-  let minX = 0;
-  let maxX = 0;
-  let minY = 0;
-  let maxY = 0;
-  let lastSignature = "";
-
-  const photoModal = document.getElementById("photo-modal");
-  const modalImg = document.getElementById("modal-img");
-  const closePhotoModalBtn = document.getElementById("close-photo-modal");
-
-  function isPhotoModalOpen() {
-    if (!photoModal) return false;
-    return (
-      !photoModal.classList.contains("hidden") &&
-      window.getComputedStyle(photoModal).display !== "none"
-    );
+  // Herhaal foto's zodat er altijd genoeg tegels zijn voor een groot glijdend vlak
+  const cols = 4;
+  const minTiles = 16;
+  const tiles = [];
+  for (let i = 0; i < minTiles; i++) {
+    tiles.push(PHOTO_ITEMS[i % PHOTO_ITEMS.length]);
   }
 
-  function openPhotoLightbox(src, alt) {
-    if (!photoModal || !modalImg) return;
-    modalImg.src = src;
-    modalImg.alt = alt || "Vergrote observatiefoto";
-    photoModal.classList.remove("hidden");
-    photoModal.style.display = "flex";
-  }
+  grid.style.setProperty("--grid-cols", String(cols));
+  grid.innerHTML = tiles
+    .map(
+      (src, idx) => `
+      <figure class="photo-infinite-card">
+        <img src="${encodeURI(src)}" alt="Observatiefoto ${idx + 1}" loading="lazy" />
+      </figure>
+    `
+    )
+    .join("");
 
-  function closePhotoLightbox() {
-    if (!photoModal || !modalImg) return;
-    photoModal.classList.add("hidden");
-    photoModal.style.display = "";
-    modalImg.src = "";
-  }
-
-  if (closePhotoModalBtn) {
-    closePhotoModalBtn.addEventListener("click", closePhotoLightbox);
-  }
-
-  if (photoModal) {
-    photoModal.addEventListener("click", function (e) {
-      if (e.target === photoModal) {
-        closePhotoLightbox();
-      }
-    });
-  }
-
-  window.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && isPhotoModalOpen()) {
-      closePhotoLightbox();
-    }
-  });
-
-  function collectSourcePhotos() {
-    const imgs = Array.from(sourceGrid.querySelectorAll("img"));
-    const fromGrid = imgs
-      .map(function (img, idx) {
-        const src = img.currentSrc || img.getAttribute("src") || "";
-        const clickable = img.closest("button, a, [role='button'], .gallery-card, figure") || img;
-        return {
-          src: src.trim(),
-          alt: img.getAttribute("alt") || `Artboard ${idx + 1}`,
-          clickable: clickable
-        };
-      })
-      .filter(function (item) {
-        return Boolean(item.src);
-      });
-
-    if (fromGrid.length > 0) {
-      return fromGrid;
-    }
-
-    return ARTBOARD_PHOTOS.map(function (src, idx) {
-      return {
-        src: encodeURI(src),
-        alt: `Artboard ${idx + 1}`,
-        clickable: null
-      };
-    });
-  }
-
-  function clamp(val, min, max) {
-    return Math.min(max, Math.max(min, val));
-  }
+  // Muispositie genormaliseerd rond het midden (-1 tot +1)
+  let normX = 0;
+  let normY = 0;
+  let currentX = 0;
+  let currentY = 0;
+  let maxSpeedX = 0;
+  let maxSpeedY = 0;
 
   function updateBounds() {
+    const gridWidth = grid.scrollWidth;
+    const gridHeight = grid.scrollHeight;
     const viewW = container.clientWidth;
     const viewH = container.clientHeight;
-    const gridW = targetGrid.scrollWidth;
-    const gridH = targetGrid.scrollHeight;
 
-    // Linker- en rechtergrens: stopt exact aan de rand zonder over te lopen
-    minX = gridW > viewW ? viewW - gridW : (viewW - gridW) * 0.5;
-    maxX = gridW > viewW ? 0 : (viewW - gridW) * 0.5;
-
-    // Boven- en ondergrens: stopt exact aan de rand zonder over te lopen
-    minY = gridH > viewH ? viewH - gridH : (viewH - gridH) * 0.5;
-    maxY = gridH > viewH ? 0 : (viewH - gridH) * 0.5;
+    // Hoe ver het grid minimaal moet kunnen glijden om alle tegels te tonen
+    maxSpeedX = Math.max(viewW * 0.6, (gridWidth - viewW) * 0.55);
+    maxSpeedY = Math.max(viewH * 0.6, (gridHeight - viewH) * 0.55);
   }
 
-  function rebuildTiles() {
-    const photos = collectSourcePhotos();
-    const signature = photos.map((p) => p.src).join("|");
-    if (signature === lastSignature) return;
-    lastSignature = signature;
+  container.addEventListener("mousemove", function (e) {
+    const rect = container.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / Math.max(1, rect.width);
+    const y = (e.clientY - rect.top) / Math.max(1, rect.height);
+    // -1 links/boven, +1 rechts/onder
+    normX = (x - 0.5) * 2;
+    normY = (y - 0.5) * 2;
+  });
 
-    if (!photos.length) {
-      targetGrid.innerHTML = "";
-      updateBounds();
-      return;
-    }
+  container.addEventListener("mouseleave", function () {
+    normX = 0;
+    normY = 0;
+  });
 
-    const fragment = document.createDocumentFragment();
-
-    photos.forEach(function (sourceItem, i) {
-      const figure = document.createElement("figure");
-      figure.className = "photo-infinite-card";
-      figure.style.cursor = "pointer";
-
-      const img = document.createElement("img");
-      img.src = sourceItem.src;
-      img.alt = sourceItem.alt;
-      img.loading = "eager";
-      img.addEventListener("load", function () {
-        requestAnimationFrame(updateBounds);
-      });
-
-      figure.appendChild(img);
-
-      figure.addEventListener("click", function (e) {
-        e.stopPropagation();
-        openPhotoLightbox(sourceItem.src, sourceItem.alt);
-        if (sourceItem.clickable && sourceItem.clickable !== img) {
-          sourceItem.clickable.click();
-        }
-      });
-
-      fragment.appendChild(figure);
-    });
-
-    targetGrid.style.setProperty("--grid-cols", String(cols));
-    targetGrid.innerHTML = "";
-    targetGrid.appendChild(fragment);
-
-    requestAnimationFrame(updateBounds);
+  function wrapOffset(val, span) {
+    if (!span) return 0;
+    return ((val % span) + span) % span;
   }
-
-  const observer = new MutationObserver(function () {
-    rebuildTiles();
-  });
-
-  observer.observe(sourceGrid, {
-    childList: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ["src"]
-  });
-
-  rebuildTiles();
-  window.addEventListener("load", function () {
-    rebuildTiles();
-    updateBounds();
-  });
-  setTimeout(function () {
-    rebuildTiles();
-    updateBounds();
-  }, 400);
-
-  // Gebruik window-mousemove zodat de rand van het scherm exact 0.0 of 1.0 bereikt
-  window.addEventListener("mousemove", function (e) {
-    if (isPhotoModalOpen()) return;
-    const viewW = Math.max(1, window.innerWidth);
-    const viewH = Math.max(1, window.innerHeight);
-    targetRatioX = clamp(e.clientX / viewW, 0, 1);
-    targetRatioY = clamp(e.clientY / viewH, 0, 1);
-  });
 
   function animate() {
-    if (isPhotoModalOpen()) {
-      requestAnimationFrame(animate);
-      return;
-    }
+    // Glijdend bewegen: hoe verder de muis van het midden, hoe sneller het verschuift
+    const targetVelX = -normX * (maxSpeedX * 0.025);
+    const targetVelY = -normY * (maxSpeedY * 0.025);
 
-    // Vloeiende demping zonder terugspringen wanneer de muis stilstaat of de rand raakt
-    const ease = 0.08;
-    smoothRatioX += (targetRatioX - smoothRatioX) * ease;
-    smoothRatioY += (targetRatioY - smoothRatioY) * ease;
+    currentX += targetVelX;
+    currentY += targetVelY;
 
-    // Bij ratio 0 staat het raster aan de linkerkant (maxX), bij ratio 1 aan de rechterkant (minX)
-    const x = maxX + (minX - maxX) * smoothRatioX;
-    const y = maxY + (minY - maxY) * smoothRatioY;
+    const spanX = Math.max(1, grid.scrollWidth - container.clientWidth);
+    const spanY = Math.max(1, grid.scrollHeight - container.clientHeight);
 
-    const clampedX = clamp(x, minX, maxX);
-    const clampedY = clamp(y, minY, maxY);
+    // Oneindig teruglussen over het beschikbare bereik
+    const wrappedX = -wrapOffset(-currentX, spanX);
+    const wrappedY = -wrapOffset(-currentY, spanY);
 
-    targetGrid.style.transform = `translate3d(${clampedX.toFixed(1)}px, ${clampedY.toFixed(1)}px, 0px)`;
+    grid.style.transform = `translate3d(${wrappedX.toFixed(1)}px, ${wrappedY.toFixed(1)}px, 0px)`;
     requestAnimationFrame(animate);
   }
 
+  updateBounds();
   window.addEventListener("resize", updateBounds);
   requestAnimationFrame(animate);
 })();
